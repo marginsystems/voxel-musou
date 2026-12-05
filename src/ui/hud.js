@@ -93,9 +93,10 @@ export function createHud(root, game, camera) {
     <div class="h-player"><div class="badge"><canvas width="20" height="20"></canvas></div><div class="name"></div>
       <div class="bar hp"><em></em><i></i></div>
       <div class="mu"><div><i></i></div><div><i></i></div><div><i></i></div><span>無雙</span></div></div>
+    <div class="h-moves"></div>
     <div class="h-ko"><div class="num"><b class="dig" data-t="0"><span>0</span></b><u>0</u></div><small><em>擊破</em>K.O. COUNT</small></div>`;
   const $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
-  const intro = $('.h-intro'), player = $('.h-player'), hpI = $('.hp i'), hpE = $('.hp em'), muSeg = $$('.mu i'), mu = $('.mu');
+  const intro = $('.h-intro'), player = $('.h-player'), hpI = $('.hp i'), hpE = $('.hp em'), muSeg = $$('.mu i'), mu = $('.mu'), movesEl = $('.h-moves');
   const ko = $('.h-ko'), koB = $('.h-ko b'), koG = $('.h-ko u'), chain = $('.h-chain'), chainB = $('.h-chain b');
   const chainG = $$('.h-chain u').map((el) => ({ el, f: -99 }));          // ghost pool: one per tick, 3 alive in a roll
   const mile = $('.h-mile'), mileB = $('.h-mile b'), mileS = $('.h-mile .seal');
@@ -115,6 +116,19 @@ export function createHud(root, game, camera) {
   const boss = $('.h-boss'), bossB = $('.h-boss b'), bossSeal = $('.h-boss .seal'), bossS = $('.h-boss span');
   const bossI = $('.h-boss .bhp i'), bossE = $('.h-boss .bhp em'), bossP = $('.h-boss .bpo i');
 
+  // ---- live combo / move clarity strip (bottom-left below Musou gauge): explains J (light chain) vs K (charge finisher)
+  const NEXT_CHARGE = {
+    n1: ['J', 'C2 Launcher'],
+    n2: ['J · J', 'C3 Flurry'],
+    n3: ['J · J · J', 'C4 Crowd Sweep'],
+    n4: ['J × 4', 'C5 Heavy Strike'],
+    n5: ['J × 5', 'C6 Finisher'],
+  };
+  const CHARGE_NAME = {
+    c1: 'C1 Guard Break', c2: 'C2 Launcher', c3: 'C3 Flurry', c4: 'C4 Crowd Sweep',
+    c5: 'C5 Heavy Strike', c6: 'C6 Ultimate Finisher', jc: 'Air Charge Slam',
+  };
+  let lastMovesKey = '';
   // ---- event-driven state (frames are sim frames), rebuilt on every 'scenario' (game.frame restarts at 0)
   const S = {};
   const reset = () => {
@@ -123,7 +137,9 @@ export function createHud(root, game, camera) {
       lagHp: 1, lastF: 0, hurtF: -99, actF: 0, band: null, bandQ: [], dlg: null, waveF: -999, allyF: -999, tgt: -1, tgtF: -999, tgtKoF: -999,
       musouF: -999, musouEnd: -999, waves: [], introCut: 0, obj: null, zone: null, defLag: 1,
       boss: null, bossLag: 1, bossF: -999,                          // boss bar: the actor shown, its lag chunk, last hit frame
+      flashMove: null, flashF: -999,
     });
+    lastMovesKey = '';
     text($('.h-map .seal'), MAP.name.zh);                             // the loaded map (main.js world.load before 'scenario')
     const { foe, ally } = game.army;                                  // armies: morale glyphs, bar colours (index.html vars)
     text(moraleA, ally.glyph); text(moraleF, foe.glyph);
@@ -133,8 +149,8 @@ export function createHud(root, game, camera) {
     text($('.h-intro .sub'), ch.motto); text($('.h-player .name'), ch.name.zh);
     $('.h-copy').innerHTML = ch.lines.copy.join('<br>');
     // keys row from the kit: an aim mode (kit.moves.aim, 黃忠) puts hold-K aim first, before the charge
-    $('.h-intro .keys').innerHTML = `<kbd>WASD</kbd> 移動 move · <kbd>J</kbd> 攻擊 attack · ${ch.kit.moves.aim
-      ? '<kbd>K</kbd> 長按瞄準 hold to aim · 連擊中 蓄力 mid-combo charge' : '<kbd>K</kbd> 蓄力 charge'}<br>
+    $('.h-intro .keys').innerHTML = `<kbd>WASD</kbd> 移動 move · <kbd>J</kbd> 輕擊 light combo (tap 1–6×) · ${ch.kit.moves.aim
+      ? '<kbd>K</kbd> 長按瞄準 hold aim / mid-combo charge' : '<kbd>K</kbd> 蓄力 charge finisher (press mid-combo)'}<br>
       <kbd>Space</kbd> 跳躍 jump · <kbd>L</kbd> 閃避 dodge · <kbd>I</kbd> 無雙 musou · <kbd>R</kbd> 鎖定 recenter · <kbd>H</kbd> 說明`;
     paintPortrait($('.h-player canvas'), ch);
     for (const g of chainG) g.f = -99;
@@ -180,7 +196,10 @@ export function createHud(root, game, camera) {
     S.waves.push({ x: e.x, z: e.z, f: game.frame, ally: true });
   });
   on('hit', (e) => { S.actF = game.frame; if (e.officer) { S.tgt = e.i; S.tgtF = game.frame; } });
-  on('attack:start', () => { S.actF = game.frame; });
+  on('attack:start', (e) => {
+    S.actF = game.frame;
+    if (e.charge && CHARGE_NAME[e.move]) { S.flashMove = CHARGE_NAME[e.move]; S.flashF = game.frame; }
+  });
   on('ko', (e) => {
     if (!e.officer || game.crowd.boss[e.i]) return;                   // the story announces the commander itself (big banner)
     const { zh, en } = offName(e.i);
@@ -221,15 +240,35 @@ export function createHud(root, game, camera) {
       const df = Math.max(0, f - S.lastF); S.lastF = f;
       const inMusou = h.state === 'musou';
 
-      // intro card (title + controls): first 3.5 s of a scenario; H toggles the controls back
+      // intro card (title + controls): first 3.5 s of a scenario; H toggles the controls back (hidden in tutorial where .h-tut owns top-left)
       // (an officer tag that would land on the card fades it out instead of being shoved aside: S.introCut, set below)
-      const introA = showKeys === false || S.musouF >= 0 ? 0 : clamp01((180 - f) / 30) * (1 - S.introCut);
-      set(intro, 'opacity', (showKeys ? 1 : introA).toFixed(2));
+      const introA = game.mode === 'tutorial' || showKeys === false || S.musouF >= 0 ? 0 : clamp01((180 - f) / 30) * (1 - S.introCut);
+      set(intro, 'opacity', (game.mode === 'tutorial' ? 0 : showKeys ? 1 : introA).toFixed(2));
 
       // idle auto-fade (quieter than DW8 at rest): 4 s after the last attack/hit/hurt, the player band, minimap and KO
       // count ease to 55 % over 40 f; the next action snaps them back. A full musou gauge keeps the band lit.
       const calm = 1 - 0.45 * clamp01((f - S.actF - 240) / 40) * (game.musou.ready() ? 0 : 1);
       set(player, 'opacity', calm.toFixed(2)); set(mapEl, 'opacity', calm.toFixed(2));
+
+      // live move & combo branch strip: makes J (light chain) vs K (charge finisher) immediately transparent in every battle
+      const hideMoves = showKeys === false && game.mode !== 'tutorial';
+      const mvA = hideMoves || inMusou ? 0 : (game.mode === 'tutorial' ? 1 : calm);
+      set(movesEl, 'opacity', mvA.toFixed(2));
+      const full = game.musou.ready() && !inMusou;                   // musou part r3: ready at one full segment (one Musou spends one)
+      const flashOn = S.flashMove && f - S.flashF < 75;
+      const branch = h.state === 'attack' && h.move && NEXT_CHARGE[h.move];
+      const aimer = !!h.kit.moves.aim;
+      const mKey = flashOn ? `F:${S.flashMove}` : branch ? `B:${h.move}` : `I:${full ? 1 : 0}:${aimer ? 1 : 0}`;
+      if (mKey !== lastMovesKey) {
+        lastMovesKey = mKey;
+        if (flashOn) {
+          movesEl.innerHTML = `<span class="hm-flash">★ ${S.flashMove}<em>蓄力終結技</em></span>`;
+        } else if (branch) {
+          movesEl.innerHTML = `<span class="hm-chain">${branch[0]}</span><span class="hm-arr">→</span><span class="hm-cue"><kbd>K</kbd> ${branch[1]}</span><span class="hm-or">or <kbd>J</kbd> continue</span>`;
+        } else {
+          movesEl.innerHTML = `<span class="hm-idle"><kbd>J</kbd> Light Chain <b>·</b> <kbd>K</kbd> ${aimer ? 'Hold Aim / Charge' : 'Charge Finisher'} <b>·</b> <kbd>L</kbd> Dodge <b>·</b> <span class="${full ? 'hm-mu-ready' : ''}"><kbd>I</kbd> ${full ? 'Musou READY!' : 'Musou'}</span> <b>·</b> <kbd>H</kbd> Help</span>`;
+        }
+      }
 
       // HP (teal, white lag bar) + 3-segment musou gauge
       const hp = h.hp / h.hpMax;
@@ -241,7 +280,6 @@ export function createHud(root, game, camera) {
       player.classList.toggle('hurt', f - S.hurtF < 12);
       const m3 = h.musou / h.musouMax * 3;
       muSeg.forEach((el, k) => set(el, 'transform', `scaleX(${(Math.floor(clamp01(m3 - k) * 32) / 32).toFixed(4)})`));  // pixel-stepped fill
-      const full = game.musou.ready() && !inMusou;                   // musou part r3: ready at one full segment (one Musou spends one)
       mu.classList.toggle('full', full);
       if (full) {                                                    // ready: glow pulse + glint sweeping the 3 segments
         mu.style.setProperty('--p', (0.5 + 0.5 * Math.sin(f * 0.12)).toFixed(2));

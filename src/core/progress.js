@@ -54,3 +54,29 @@ export function record(stage, char, diff, { rank = 'C', time, kos }) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* no storage: the session still plays */ }
   return { first, prev, fresh, unlocks: UNLOCKS.filter((u) => u.open(s.rec) && !was.includes(u)) };
 }
+
+const PB_KEY = 'voxel-musou.pbKos';
+const TUT_KEY = 'voxel-musou.tutorialDone';
+
+/** Overall best single-battle KO count across Story, Trials and Free Battle (0 if none yet). */
+export function overallBestKos() {
+  try { return Math.max(0, Number(localStorage.getItem(PB_KEY)) | 0); } catch { return 0; }
+}
+
+/** Record a battle's KO count against the player's overall personal best. Only flags isNewPb when beating a prior >0 best. */
+export function recordOverallKos(kos) {
+  const n = Math.max(0, Math.floor(kos || 0));
+  const prev = overallBestKos();
+  const isNewPb = prev > 0 && n > prev;
+  const bestVal = Math.max(prev, n);
+  if (n > prev) try { localStorage.setItem(PB_KEY, String(bestVal)); } catch { /* ignore */ }
+  return { prev, best: bestVal, isNewPb };
+}
+
+export function tutorialDone() {
+  try { return localStorage.getItem(TUT_KEY) === '1'; } catch { return false; }
+}
+
+export function markTutorialDone() {
+  try { localStorage.setItem(TUT_KEY, '1'); } catch { /* ignore */ }
+}

@@ -15,6 +15,7 @@ import { chapter } from '../story/chapters.js';
 /** [zh, en] band label for a flow ctx: the chapter (story), the trial, or the battlefield (free: the chapter ctx.ch's
  *  field). */
 export function modeLabel(c) {
+  if (c.mode === 'tutorial') return ['演武入門', 'Training Grounds'];
   const { CH } = chapter(c.ch);
   return c.mode === 'free' ? [`自由演武「${CH.title.zh}」`, `Free battle · ${CH.title.en}`]
     : [`${CH.num.zh}「${CH.title.zh}」`, `${c.mode === 'story' ? 'Story' : 'Trial'} · ${CH.title.en}`];
@@ -53,11 +54,13 @@ export function createLoading(el) {
       $('.l-art').style.backgroundImage = c.art ? `url("${c.art}")` : 'none';
       el.classList.remove('ready'); replay(el, 'in');
       const d = difficulty();
-      $('.l-ch b').textContent = `${zh}・${d.zh}`; $('.l-ch small').textContent = `${en} · ${d.en}`;
+      $('.l-ch b').textContent = c.mode === 'tutorial' ? zh : `${zh}・${d.zh}`;
+      $('.l-ch small').textContent = c.mode === 'tutorial' ? en : `${en} · ${d.en}`;
       $('.l-name h1').textContent = ch.name.zh; $('.l-seal').textContent = ch.seal;
       $('.l-en').textContent = `${ch.name.en} · ${ch.title.en}`;
       $('.l-line b').textContent = ch.lines.intro.zh; $('.l-line small').textContent = ch.lines.intro.en;
-      const tips = TIPS.filter((t) => !t[2] || t[2] === ch.id), t = tips[Math.floor(Math.random() * tips.length)];   // UI only, not the sim
+      const tips = TIPS.filter((t) => !t[2] || t[2] === ch.id);
+      const t = c.mode === 'tutorial' ? TIPS[0] : tips[Math.floor(Math.random() * tips.length)];   // UI only, not the sim
       $('.l-tip b').textContent = t[0]; $('.l-tip small').textContent = t[1];
       state('出陣準備', 'Marshalling the army');           // first stage label; deploy() then climbs 點將 → 佈陣 → 整軍備戰
       this.progress(0.06);

@@ -36,7 +36,7 @@ export function createHero(game) {
   h.hurt = (dmg, fromX, fromZ, officer, iframes = 0) => {
     if (h.dead || h.iframes > 0 || h.state === 'musou' || h.state === 'dodge') return false;
     dmg = Math.round(dmg / h.defK);                           // defK: story buff (story/index.js reset / buff), 1 otherwise
-    h.hp = Math.max(game.mode === 'free' ? 1 : 0, h.hp - dmg);   // free mode: the hero cannot die (the demo keeps running)
+    h.hp = Math.max(game.mode === 'free' || game.mode === 'tutorial' ? 1 : 0, h.hp - dmg);   // free / tutorial: the hero cannot die
     h.musou = Math.min(h.musouMax, h.musou + dmg * 0.15);
     const armored = !!h.move && h.move !== 'aim' && (!officer || h.kit.moves[h.move].armor);   // aim: a stance, not a swing
     emit('hero:hurt', { dmg, hp: h.hp, x: h.x, y: h.y + 1.2, z: h.z, armored });

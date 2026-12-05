@@ -29,6 +29,17 @@
 
 ---
 
+## Open Web Arcade — Arcade Edition v2
+
+This fork (`marginsystems/voxel-musou`) powers the live build hosted on [Open Web Arcade](https://openwebarcade.com/games/voxel-musou), maintained by **Marat Arguinbaev (`marginsystems`)** and polished with **Google Gemini 4 Neon** (December 2026), keeping the original MIT license and full credit to **BubuAi (`mike007jd/voxel-musou`)** intact.
+
+Enhancements in this edition:
+- **Interactive Training Grounds (`演武入門`)**: Accessible directly from the Title Screen and Pause Menu — a guided 6-step hands-on drill teaching movement, `J` light combo chains, `J → K` and `J → J → K` Charge Finishers, `L`/`Space` dodge & jump, and `I` Musou unleash before jumping into battle.
+- **Live In-Battle Move & Combo Branch Strip**: Displays `J` vs `K` clearly at rest and highlights the exact `[K]` Charge Finisher (`C2 Launcher`, `C3 Flurry`, `C4 Crowd Sweep`, `C5`, `C6`) live mid-combo across all modes.
+- **Open Web Arcade Leaderboard & Personal Best Celebration**: Reports single-battle K.O. scores via `window.OWA.score()` and celebrates beating a personal best with a native ink-brush gold banner on the result screen.
+
+---
+
 ## Features
 
 Built with **Three.js r186** and a **fixed 60 Hz simulation**. Plain ES modules, with no package installation or build step needed to play locally.

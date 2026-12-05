@@ -30,7 +30,7 @@ import { createNav, sfx, inkWipe, wiping, afterWipe, stamp, clearStamp, replay }
 import { ground } from '../world/map.js';
 import { dotTex, scatter, stagePoint, standOfficer, poseOfficer } from './stage.js';
 import { DIFFS, unlocked, difficulty, setDifficulty } from '../core/difficulty.js';
-import { best, records, locked, UNLOCKS } from '../core/progress.js';
+import { best, records, locked, UNLOCKS, tutorialDone } from '../core/progress.js';
 import { CHAPTERS, chapterOpen } from '../story/chapters.js';
 import { TRIALS } from '../story/trials.js';
 
@@ -40,6 +40,7 @@ export const SWASH = `<svg class="swash" viewBox="0 0 400 26" preserveAspectRati
 
 const ITEMS = [
   { go: 'story', zh: '劇情模式', en: 'Story · the Shu campaign' },
+  { go: 'tutorial', zh: '演武入門', en: 'Training · Learn combos, moves & Musou' },
   { go: 'trial', zh: '演武試煉', en: 'Trials · free battle' },
   { go: 'rec', zh: '戰績', en: 'Records' },
   { go: 'ctl', zh: '操作說明', en: 'Controls' },
@@ -52,11 +53,11 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const rk = (r) => (r ? `<i class="t-rk r${r}">${r}</i>` : '');                    // a rank as a ringed brush letter
 export const CONTROLS = [   // also the pause menu's table (main.js)
   ['移動', 'Move', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows', 'left stick'],
-  ['攻擊', 'Attack', '<kbd>J</kbd> / left click — tap for the full combo', '<kbd>X</kbd> □'],
-  ['蓄力', 'Charge', '<kbd>K</kbd> / right click — mid-combo for charge attacks', '<kbd>Y</kbd> △'],
+  ['輕擊', 'Light Attack', '<kbd>J</kbd> / left click — fast light combo chain (tap up to 6×)', '<kbd>X</kbd> □'],
+  ['蓄力', 'Charge Finisher', '<kbd>K</kbd> / right click — heavy finisher (press mid-combo after 1–5 J hits for C2–C6)', '<kbd>Y</kbd> △'],
   ['跳躍', 'Jump', '<kbd>Space</kbd>', '<kbd>A</kbd> ×'],
-  ['閃避', 'Dodge', '<kbd>L</kbd> / <kbd>Shift</kbd>', '<kbd>R1</kbd> <kbd>R2</kbd>'],
-  ['無雙', 'Musou', '<kbd>I</kbd> — when the gold gauge is full', '<kbd>B</kbd> ○'],
+  ['閃避', 'Dodge', '<kbd>L</kbd> / <kbd>Shift</kbd> — roll with brief invulnerability', '<kbd>R1</kbd> <kbd>R2</kbd>'],
+  ['無雙', 'Musou', '<kbd>I</kbd> — unleash storm when a gold bar is full', '<kbd>B</kbd> ○'],
   ['視角', 'Camera', 'mouse (click the field to lock it) / <kbd>Q</kbd><kbd>E</kbd>', 'right stick'],
   ['鎖定', 'Recenter', '<kbd>R</kbd> — behind you, or onto the nearest officer', '<kbd>L1</kbd> <kbd>L2</kbd>'],
   ['瞄準', 'Aim (黃忠)', 'hold <kbd>K</kbd> / right click (standing or running) — mouse or stick aims, release to loose', 'hold <kbd>Y</kbd> △'],
@@ -106,7 +107,7 @@ export function createTitle(el, flow) {
       <div class="t-logo"><i class="t-seal">三國</i><h1 data-t="無雙"><span>無雙</span></h1>
         <p class="t-en"><span>VOXEL MUSOU</span></p></div>
       <div class="t-press"><b>按任意鍵開始</b><small><kbd>Enter</kbd> Press any key</small></div>
-      <nav class="t-menu t-main">${ITEMS.map((it, i) => `<button data-i="${i}" style="--i:${i}"><b>${it.zh}</b><small>${it.en}</small>${SWASH}</button>`).join('')}</nav>
+      <nav class="t-menu t-main">${ITEMS.map((it, i) => `<button data-i="${i}" data-go="${it.go}" style="--i:${i}"><b>${it.zh}${it.go === 'tutorial' ? '<i class="t-badge">START HERE</i>' : ''}</b><small>${it.en}</small>${SWASH}</button>`).join('')}</nav>
       <div class="t-cpanel"><nav class="t-menu t-chs"></nav>
         <div class="t-ccard"><h3></h3><p class="t-cname"><b></b><i></i></p><p class="t-cera"></p><p class="t-cline"><b></b><small></small></p>
           <p class="t-cfoot"></p></div></div>
@@ -244,6 +245,11 @@ export function createTitle(el, flow) {
       cpick = ccur; return setDif(cmode);
     }
     const it = ITEMS[cur];
+    if (it.go === 'tutorial') {
+      busy = true;
+      stamp(btns[cur], '演');
+      return setTimeout(() => inkWipe(() => flow.go('loading', { mode: 'tutorial', char: 'zhaoyun', map: 'hulao' })), 340);
+    }
     sfx('ok');
     if (it.go === 'ctl' || it.go === 'rec') setPanel(it.go); else setCh(it.go);
   };
@@ -477,6 +483,8 @@ export function createTitle(el, flow) {
       busy = false; clearStamp(el); dmode = null; el.classList.remove('dif'); setPanel(null);
       setCh(c.ch ? c.mode || 'story' : null, c.ch);                        // after a win: straight to the next chapter / the trial
       el.classList.toggle('pre', pre);
+      const badge = el.querySelector('.t-badge');
+      if (badge) badge.hidden = tutorialDone();
       focus(cur, true); btns[cur].classList.add('on');
       replay(el, 'in');                                                     // logo ink-in
       enterT = t; measure();

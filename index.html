@@ -397,11 +397,17 @@
   .t-menu button.on::before { transform: rotate(45deg) scale(1); }
   .t-menu button.on .swash { clip-path: inset(0 0 0 0); }
   .t-menu .ui-stamp { left: 36rem; top: .2rem; }
-  /* the main menu carries four items: a size under the base so they clear the prompts strip */
-  #title .t-main button { padding: .5rem 0 1.1rem 4rem; }
-  .t-main b { font-size: 4rem; }
-  .t-main button::before { top: 2rem; }
-  .t-main .swash { bottom: 2.6rem; }
+  /* the main menu carries five items: compact spacing so they clear the prompts strip cleanly */
+  .t-menu.t-main { margin-top: 2.6rem; gap: .1rem; }
+  #title .t-main button { padding: .35rem 0 .85rem 4rem; }
+  .t-main b { font-size: 3.6rem; }
+  .t-main button::before { top: 1.7rem; }
+  .t-main .swash { bottom: 2.1rem; }
+  .t-badge { display: inline-block; margin-left: 1rem; padding: .24rem .55rem; vertical-align: .7rem;
+    font: 700 max(10px, 1.05rem)/1 var(--sans); font-style: normal; letter-spacing: .14em; color: #1a120d;
+    background: linear-gradient(#ffe7a3, #f2c14e 60%, #c98a22); border-radius: .22rem; text-shadow: none;
+    box-shadow: 0 0 .8rem rgba(242,193,78,.45); }
+  .t-badge[hidden] { display: none; }
   /* items slide in, staggered, when the menu shows: on wake, and on every entry as the ink uncovers the band */
   #title.pre .t-menu button { opacity: 0; pointer-events: none; }
   #title.in:not(.pre) .t-menu button { animation: menuIn .45s cubic-bezier(.2,0,.2,1) calc(.2s + var(--i) * .07s) backwards; }   /* --i: title.js */
@@ -914,6 +920,113 @@
   @keyframes rsIn { from { opacity: 0; transform: translateX(-2rem); } }
   @keyframes rsStamp { from { opacity: 0; transform: scale(1.7) rotate(-6deg); } }
 
+  /* personal best celebration banner on #result */
+  #result .rs-pb { display: flex; align-items: center; gap: 1.2rem; padding: .75rem 1.6rem; max-width: 60rem;
+    background: linear-gradient(90deg, rgba(196,136,28,.34), rgba(140,86,16,.14) 72%, transparent);
+    border-left: .35rem solid #f2c14e; animation: rsStamp .45s cubic-bezier(.3,1.4,.5,1) both .55s; }
+  #result .rs-pb b { padding: .28rem .65rem; font: 700 1.65rem/1 var(--kai); color: #1a120d; border-radius: .22rem;
+    background: linear-gradient(#fff0b8, #f2c14e 55%, #c98a22); text-shadow: none; white-space: nowrap; }
+  #result .rs-pb span { font: 700 max(13px, 1.55rem)/1 var(--sans); letter-spacing: .16em; color: #ffe7a3;
+    text-shadow: 0 0 1.2rem rgba(255,200,80,.6), 0 .15rem .3rem rgba(0,0,0,.8); }
+  #result .rs-pb small { font: 600 max(12px, 1.3rem)/1 var(--sans); letter-spacing: .06em; color: #e8d8b8; margin-left: auto; }
+
+  /* live in-battle move & combo branch strip (#hud .h-moves) */
+  #hud .h-moves { left: 15%; bottom: 1.2rem; padding: .48rem 3.2rem .48rem 1.1rem; white-space: nowrap;
+    background: linear-gradient(90deg, rgba(10,7,5,.86), rgba(10,7,5,.68) 76%, rgba(10,7,5,0));
+    border-left: .25rem solid rgba(242,193,78,.75); font: 600 max(12px, 1.3rem)/1.2 var(--sans);
+    letter-spacing: .04em; color: #ebe0c9; transition: opacity .25s; }
+  #hud .h-moves kbd { font-size: max(11px, 1.15rem); padding: .16rem .42rem; margin: 0 .25rem 0 0; }
+  #hud .h-moves .hm-idle b { color: rgba(214,170,90,.6); margin: 0 .45rem; font-weight: 700; }
+  #hud .h-moves .hm-mu-ready { color: #ffe38a; text-shadow: 0 0 .9rem rgba(255,196,60,.85); }
+  #hud .h-moves .hm-mu-ready kbd { border-color: #ffe38a; background: rgba(180,120,20,.55); color: #fffbe0; }
+  #hud .h-moves .hm-chain { display: inline-block; padding: .14rem .55rem; border-radius: .24rem;
+    background: rgba(63,184,176,.26); border: .1rem solid rgba(120,230,220,.65); color: #c8fff8; font-weight: 700; }
+  #hud .h-moves .hm-arr { margin: 0 .55rem; color: #f2c14e; font-weight: 700; }
+  #hud .h-moves .hm-cue { display: inline-block; padding: .14rem .65rem; border-radius: .24rem;
+    background: linear-gradient(90deg, rgba(242,193,78,.32), rgba(179,38,30,.28)); border: .1rem solid #f2c14e;
+    color: #fff4c8; font-weight: 700; text-shadow: 0 0 .8rem rgba(255,190,60,.65); }
+  #hud .h-moves .hm-cue kbd { border-color: #ffe7a3; background: rgba(179,38,30,.75); color: #fffbe0; }
+  #hud .h-moves .hm-or { margin-left: .8rem; color: #b9a888; font-size: max(11px, 1.15rem); }
+  #hud .h-moves .hm-flash { display: inline-flex; align-items: center; gap: .8rem; color: #ffe7a3; font-weight: 700;
+    letter-spacing: .08em; text-shadow: 0 0 1rem rgba(255,190,60,.8); }
+  #hud .h-moves .hm-flash em { font: 700 1.4rem/1 var(--kai); font-style: normal; color: #ffb49a; }
+
+  /* interactive combat tutorial HUD panel (#hud .h-tut) */
+  #hud .h-tut { left: 2.6rem; top: 1.8rem; width: min(44rem, 42vw); padding: 1.35rem 1.8rem 1.2rem;
+    background: linear-gradient(125deg, rgba(14,9,7,.93), rgba(10,6,4,.84)); border-left: .35rem solid var(--seal);
+    box-shadow: 0 0 0 .1rem rgba(214,170,90,.42), 0 1.2rem 3rem rgba(0,0,0,.55); box-sizing: border-box; }
+  #hud .h-tut[hidden] { display: none; }
+  #hud .h-tut.ok { border-left-color: #f2c14e; box-shadow: 0 0 0 .12rem rgba(242,193,78,.8), 0 0 2.4rem rgba(242,193,78,.28); }
+  #hud .h-tut.practice { width: min(38rem, 36vw); border-left-color: var(--teal); }
+  #hud .ht-top { display: flex; align-items: center; gap: .9rem; margin-bottom: .75rem; }
+  #hud .ht-tag { font: 700 1.4rem/1 var(--kai); font-style: normal; color: #fbe9d6; background: var(--seal);
+    padding: .25rem .55rem; border-radius: .2rem; text-shadow: none; }
+  #hud .h-tut.practice .ht-tag { background: #1f5a52; }
+  #hud .ht-step { font: 700 max(11px, 1.15rem)/1 var(--sans); letter-spacing: .16em; color: #f2c14e; }
+  #hud .ht-dots { display: flex; gap: .32rem; margin-left: auto; }
+  #hud .ht-dots i { width: 1.5rem; height: .48rem; transform: skewX(-24deg); background: rgba(255,255,255,.14);
+    box-shadow: 0 0 0 .08rem rgba(214,170,90,.35); }
+  #hud .ht-dots i.c { background: rgba(242,193,78,.55); box-shadow: 0 0 0 .08rem #ffe3a0; }
+  #hud .ht-dots i.f { background: linear-gradient(#fff2b8, #f2c14e 55%, #b8791c); box-shadow: 0 0 0 .08rem #ffe8a0; }
+  #hud .ht-title { margin: 0 0 .65rem; font: 700 3rem/1.05 var(--brush); letter-spacing: .2rem; color: #fff6e0; }
+  #hud .ht-title small { margin-left: .9rem; font: 700 max(12px, 1.2rem)/1 var(--sans); letter-spacing: .14em; color: #d8c6a2; }
+  #hud .ht-keys { margin: 0 0 .7rem; padding: .5rem .8rem; background: rgba(0,0,0,.38);
+    border-left: .2rem solid #f2c14e; font: 600 max(12px, 1.3rem)/1.4 var(--sans); color: #fff4d6; }
+  #hud .ht-keys em { font-style: normal; color: #c9b995; font-size: max(11px, 1.15rem); margin: 0 .25rem; }
+  #hud .ht-desc { margin: 0; font: 500 max(13px, 1.38rem)/1.45 var(--sans); color: #efe3cc; text-shadow: 0 .1rem .2rem #000; }
+  #hud .ht-prog { margin-top: .85rem; display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .8rem;
+    font: 600 max(12px, 1.2rem)/1 var(--sans); color: #d8c6a2; }
+  #hud .ht-prog b { margin-left: auto; color: #ffe38a; }
+  #hud .ht-bar { width: 100%; height: .6rem; background: rgba(0,0,0,.55); box-shadow: 0 0 0 .08rem rgba(214,170,90,.45); }
+  #hud .ht-bar i { display: block; height: 100%; transform-origin: 0 50%;
+    background: linear-gradient(90deg, #3fb8b0, #f2c14e); transition: transform .12s; }
+  #hud .ht-pips { margin-top: .85rem; display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+  #hud .ht-pips span { padding: .28rem .75rem; border-radius: .25rem; font: 700 max(12px, 1.2rem)/1.1 var(--sans);
+    color: #d0c0a0; background: rgba(0,0,0,.45); border: .1rem solid rgba(214,170,90,.35); }
+  #hud .ht-pips span.arr { padding: 0; border: 0; background: none; color: #f2c14e; }
+  #hud .ht-pips span.lit { color: #1a120d; background: linear-gradient(#c8fff6, #3fb8b0); border-color: #aef3e6; text-shadow: none; }
+  #hud .ht-pips span.cue { color: #1a120d; background: linear-gradient(#fff2b8, #f2c14e); border-color: #fffbe0; text-shadow: none;
+    box-shadow: 0 0 1.2rem rgba(242,193,78,.7); }
+  #hud .ht-ok { margin-top: .85rem; font: 700 2rem/1 var(--kai); letter-spacing: .16rem; color: #ffe38a;
+    text-shadow: 0 0 1.2rem rgba(255,190,60,.8); }
+  #hud .ht-nudge { margin: .7rem 0 0; font: 600 max(12px, 1.25rem)/1.35 var(--sans); color: #ffd47a; }
+  #hud .ht-skip { margin-top: .85rem; padding-top: .65rem; border-top: .08rem solid rgba(214,170,90,.24);
+    font: 500 max(11px, 1.15rem)/1 var(--sans); color: #b9a888; }
+
+  /* training complete modal (#tut-done) */
+  #tut-done { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; color: #f4ead8;
+    font-family: var(--kai); user-select: none;
+    background: radial-gradient(circle at 50% 45%, rgba(18,11,8,.86), rgba(8,5,4,.94)); backdrop-filter: blur(.35rem); }
+  #tut-done[hidden] { display: none; }
+  #tut-done .td-box { width: min(68rem, 90vw); padding: 2.8rem 3.4rem 2.4rem; box-sizing: border-box;
+    background: linear-gradient(135deg, rgba(22,14,10,.96), rgba(12,8,6,.94)); border-left: .4rem solid var(--sealr);
+    box-shadow: 0 0 0 .12rem rgba(214,170,90,.55), 0 2rem 5rem rgba(0,0,0,.75); animation: rsIn .4s cubic-bezier(.2,0,.2,1); }
+  #tut-done .td-head { display: flex; align-items: center; gap: 1.6rem; }
+  #tut-done .td-seal { display: inline-block; font: 700 2.4rem/1.05 var(--brush); font-style: normal; writing-mode: vertical-rl;
+    padding: .5rem .38rem; border-radius: .35rem; color: #fbe9d6; background: var(--sealr);
+    box-shadow: inset 0 0 0 .18rem var(--sealr), inset 0 0 0 .32rem rgba(251,233,214,.75); transform: rotate(-4deg); }
+  #tut-done .td-head small { display: block; font: 700 max(12px, 1.25rem)/1 var(--sans); letter-spacing: .28em; color: #f2c14e; }
+  #tut-done .td-head h2 { margin: .4rem 0 0; font: 700 6.4rem/1 var(--brush); letter-spacing: .6rem; color: #fff6e0;
+    text-shadow: .25rem .35rem 0 rgba(0,0,0,.6), 0 0 2rem rgba(255,190,60,.35); }
+  #tut-done .td-msg { margin: 1.6rem 0 0; font: 500 max(14px, 1.55rem)/1.5 var(--sans); color: #efe3cc; }
+  #tut-done kbd { display: inline-block; font: 600 max(12px, 1.25rem)/1 var(--sans); padding: .22rem .48rem;
+    border: .12rem solid rgba(239,227,207,.6); border-radius: .3rem; background: rgba(0,0,0,.5); color: #fff4d8; margin: 0 .15rem; }
+  #tut-done .td-recap { list-style: none; margin: 1.8rem 0 0; padding: 1.2rem 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 2rem;
+    border-top: .1rem solid rgba(214,170,90,.28); border-bottom: .1rem solid rgba(214,170,90,.28); }
+  #tut-done .td-recap li { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem; font: 500 max(13px, 1.35rem)/1.3 var(--sans); }
+  #tut-done .td-recap b { color: #ffe38a; font-weight: 700; }
+  #tut-done .td-recap span { color: #c9b995; width: 100%; font-size: max(12px, 1.22rem); }
+  #tut-done .td-btns { display: flex; flex-wrap: wrap; gap: 1.4rem; margin-top: 2.2rem; }
+  #tut-done .td-btns button { padding: 1rem 2.4rem; cursor: pointer; border: 0; border-radius: .35rem;
+    font: 700 2.5rem/1 var(--brush); letter-spacing: .3rem; color: #f4ead8; background: rgba(179,38,30,.75);
+    box-shadow: 0 0 0 .14rem rgba(242,193,78,.65), 0 .4rem 1.4rem rgba(0,0,0,.45); }
+  #tut-done .td-btns button.prim { color: #1a120d; background: linear-gradient(#ffe7a3, #f2c14e 55%, #c98a22);
+    box-shadow: 0 0 0 .15rem #5a3a10, 0 .5rem 1.6rem rgba(0,0,0,.5); }
+  #tut-done .td-btns button.sub { background: rgba(0,0,0,.48); box-shadow: 0 0 0 .14rem rgba(239,227,207,.45); }
+  #tut-done .td-btns button small { display: inline; font: 600 max(12px, 1.25rem)/1 var(--sans); letter-spacing: .12em; margin-left: .8rem; }
+  #tut-done .td-btns button:hover, #tut-done .td-btns button:focus-visible { filter: brightness(1.12); outline: .2rem solid #ffe7a3; outline-offset: .3rem; }
+  #tut-done .td-foot { margin: 1.6rem 0 0; font: 500 max(12px, 1.25rem)/1 var(--sans); color: #b9a888; }
+
   /* reduced motion: every CSS animation / transition lands at once; the ink-wait ring stands still, the prologue doesn't lift */
   @media (prefers-reduced-motion: reduce) {
     *, ::before, ::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
@@ -930,9 +1043,11 @@
   <div class="en" style="--d:.04s">VOXEL MUSOU</div>
   <div class="sub" style="--d:.08s">戰局暫停<small>Battle paused</small></div>
   <button id="go" style="--d:.14s">繼續<small>Resume</small></button>
-  <button id="quit" style="--d:.18s">撤退<small>Quit to title</small></button>
-  <div class="hint" style="--d:.22s"><kbd>↑</kbd><kbd>↓</kbd> 選擇 Select · <kbd>Enter</kbd><kbd class="pad">A</kbd> 決定 Confirm · <kbd>Esc</kbd><kbd class="pad">B</kbd> 繼續 Resume</div>
+  <button id="train" style="--d:.17s">演武入門<small>Training</small></button>
+  <button id="quit" style="--d:.20s">撤退<small>Quit to title</small></button>
+  <div class="hint" style="--d:.24s"><kbd>↑</kbd><kbd>↓</kbd> 選擇 Select · <kbd>Enter</kbd><kbd class="pad">A</kbd> 決定 Confirm · <kbd>Esc</kbd><kbd class="pad">B</kbd> 繼續 Resume</div>
 </div>
+<div id="tut-done" hidden></div>
 <!-- flow screens (main.js). ui lane: #title #select · story lane: #prologue #result -->
 <div id="title" class="scr" hidden></div>
 <div id="select" class="scr" hidden></div>

@@ -13,7 +13,7 @@
 // char, art?, diff (core/difficulty.js tier), rec?: { first, prev, fresh, unlocks } }.
 import { CHARS, paintPortrait } from '../chars/index.js';
 import { CHAPTERS, chapter } from './chapters.js';
-import { inkWipe, afterWipe, createNav } from '../ui/menu.js';
+import { inkWipe, afterWipe, createNav, sfx } from '../ui/menu.js';
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
@@ -39,7 +39,14 @@ export function createResult(el, flow) {
       ctx = c; gone = false;
       const { win, stats: s } = c, ch = CHARS[c.char] || CHARS.zhaoyun, C = chapter(c.ch), { CH } = C;
       const epi = C.EPILOGUE[ch.id] || Object.values(C.EPILOGUE)[0], k = CHAPTERS.indexOf(C), after = k >= 0 ? CHAPTERS[k + 1] : null;   // a trial: no next
-      const R = c.rec, was = R?.prev;                        // records: what this win beat (was: the cell before it)
+      const R = c.rec, was = R?.prev, pb = c.pb;             // records: what this win beat (was: the cell before it)
+      const stageNew = !!(R && (R.fresh.kos || R.fresh.time || R.fresh.rank));
+      const anyNewPb = !!(pb?.isNewPb || stageNew);
+      const pbBanner = pb?.isNewPb
+        ? `<div class="rs-pb"><b>★ 新紀錄</b><span>NEW PERSONAL BEST!</span><small>${s.kos} K.O. · prev best ${pb.prev}</small></div>`
+        : stageNew
+          ? `<div class="rs-pb"><b>★ 新紀錄</b><span>NEW STAGE PERSONAL BEST!</span><small>${CH.title.en} · ${c.diff?.en || ''}</small></div>`
+          : '';
       const notices = [R?.first && after ? `<p class="rs-unlock">${after.CH.num.zh}「${after.CH.title.zh}」已開啟<small>${after.CH.num.en} · ${after.CH.title.en} unlocked</small></p>` : '',
         ...(R?.unlocks || []).map((u) => `<p class="rs-unlock">${u.zh}已解鎖<small>${u.en} unlocked</small></p>`)].join('');
       next = after ? after.CH.id : CH.id;
@@ -51,11 +58,12 @@ export function createResult(el, flow) {
         ['經過時間', 'TIME', s.time, mmss, R?.fresh.time && mmss(was.time)],
         ['受到傷害', 'DAMAGE TAKEN', Math.round(s.dmg || 0), (v) => v],
       ];
-      el.className = `scr ${win ? 'win' : 'lose'}${c.art ? ' art' : ''}`;
+      el.className = `scr ${win ? 'win' : 'lose'}${c.art ? ' art' : ''}${anyNewPb ? ' newpb' : ''}`;
       el.style.setProperty('--art', c.art ? `url("${c.art}")` : 'none');
       el.innerHTML = `<div class="rs">
         <div class="rs-head"><div class="rs-badge"><canvas width="20" height="20"></canvas></div>
           <div><small>${CH.num.zh} ${CH.title.zh} · ${CH.num.en} · ${CH.title.en.toUpperCase()}</small><h2>${win ? '勝利' : '敗北'}</h2><em>${win ? 'VICTORY' : 'DEFEAT'}</em>${c.diff ? `<span class="rs-dif">${c.diff.zh}<small>${c.diff.en}</small></span>` : ''}</div></div>
+        ${pbBanner}
         <div class="rs-body">
           <table class="rs-stats">${rows.map(([zh, en, , , old], i) => `<tr style="--i:${i}"><th>${zh}<small>${en}</small></th><td>0</td><td class="rs-new">${
             old ? `<b>新紀錄</b><small>${old}</small>` : ''}</td></tr>`).join('')}</table>
@@ -84,6 +92,7 @@ export function createResult(el, flow) {
         if (busy) raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
+      if (anyNewPb) setTimeout(() => { if (!el.hidden) sfx('stamp'); }, 900);
       setTimeout(() => { if (!el.hidden) el.querySelector('button')?.focus({ preventScroll: true }); }, 50);
       nav.start();
     },

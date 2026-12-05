@@ -49,8 +49,16 @@ import { createLoading } from './ui/loading.js';
 import { inkWipe, inkBoot, wiping, createNav, sfx, replay } from './ui/menu.js';
 import { createPrologue } from './story/prologue.js';
 import { createResult } from './story/result.js';
+import { createTutorial } from './ui/tutorial.js';
 import { difficulty } from './core/difficulty.js';
-import { record } from './core/progress.js';
+import { record, recordOverallKos } from './core/progress.js';
+
+function reportOwaScore(kos) {
+  const n = Math.floor(kos || 0);
+  if (n > 0 && typeof window !== 'undefined' && window.OWA && typeof window.OWA.score === 'function') {
+    try { window.OWA.score(n, { unit: 'pts' }); } catch { /* ignore outside arcade */ }
+  }
+}
 
 const params = new URLSearchParams(location.search);
 const ENEMIES = Math.max(0, Math.min(2000, params.get('enemies') ? Number(params.get('enemies')) | 0 : 300));
@@ -124,16 +132,17 @@ function render(real) {
   musouView.update(dt);
   post.render(scene, camRig.camera, game.frame / 60, camRig.focus, vfx.flash);   // post-fx: DoF focus + screen flash
   hud.update();
+  tutorial.update();
 }
 
-/** New battle: { char: CHARS id, mode: 'story' | 'trial' | 'free', ch: chapter / trial id, map: maps/index.js id (free;
+/** New battle: { char: CHARS id, mode: 'story' | 'trial' | 'free' | 'tutorial', ch: chapter / trial id, map: maps/index.js id (free;
  *  default HOME) }. Sets the armies, loads the map (no-op if it is up), resets every sim module (deterministic from here: both
  *  RNGs reseeded, frame 0), rebuilds the kit views on a character change, lets the story spawn the field. */
 function startBattle({ char = 'zhaoyun', mode = 'free', ch, map } = {}) {
-  const C = mode === 'free' ? null : chapter(ch);                                         // C2: the chapter / trial
+  const C = mode === 'free' || mode === 'tutorial' ? null : chapter(ch);                  // C2: the chapter / trial
   const who = CHARS[char] || CHARS.zhaoyun, newKit = who.kit !== game.hero.kit;
-  char = who.id; ch = C?.CH.id; map = C ? C.CH.map : map || HOME;                          // C2: resolved ids
-  const prev = game.army; game.army = armyPair(C ? C.CH.army : CHAPTERS.find((m) => m.CH.map === map)?.CH.army ?? FREE_ARMY);              // C3
+  char = who.id; ch = C?.CH.id; map = C ? C.CH.map : map || (mode === 'tutorial' ? 'hulao' : HOME);   // C2: resolved ids
+  const prev = game.army; game.army = armyPair(C ? C.CH.army : mode === 'tutorial' ? FREE_ARMY : CHAPTERS.find((m) => m.CH.map === map)?.CH.army ?? FREE_ARMY);   // C3
   if (game.army.foe !== prev.foe || game.army.ally !== prev.ally) { crowdView.dispose(); crowdView = createCrowdView(scene, game); }
   world.load(map, { army: game.army });                                                    // C1
   map = MAP.id;
@@ -150,7 +159,12 @@ function startBattle({ char = 'zhaoyun', mode = 'free', ch, map } = {}) {
   game.actors.reset(); game.pickups.reset();                                              // C5
   game.story.reset({ mode, char, ch });                                                    // C2
   menu.querySelector('.t').innerHTML = `${who.name.zh}<i>${who.seal}</i>`;
-  menu.querySelector('.sub').innerHTML = `戰局暫停・${game.diff.zh}<small>Battle paused · ${game.diff.en}</small>`;
+  menu.querySelector('.sub').innerHTML = mode === 'tutorial'
+    ? '演武入門<small>Training paused</small>'
+    : `戰局暫停・${game.diff.zh}<small>Battle paused · ${game.diff.en}</small>`;
+  $('train').innerHTML = mode === 'tutorial'
+    ? '再戰<small>Restart training</small>'
+    : '演武入門<small>Training</small>';
   document.title = `${who.name.zh} — Voxel Musou`;
   emit('scenario', { mode, char, ch, map });
 }
@@ -170,7 +184,7 @@ menu.querySelector('.hint').insertAdjacentHTML('beforebegin', `<table>${CONTROLS
 let paused = false, state = null, ctx = {}, hold = false;   // hold: loading, no renders until the new kit is compiled
 // pause menu: title-screen vocabulary (diamond + swash on the focused item), 繼續 focused on open, ↑/↓ / pad move,
 // Enter / A confirm, Esc / B resume. 撤退 asks once (確定撤退？), a second confirm ink-wipes to the title.
-const mBtns = [$('go'), $('quit')], quitEl = $('quit');
+const mBtns = [$('go'), $('train'), $('quit')], quitEl = $('quit');
 let mCur = 0, quitArm = false;
 const armQuit = (v) => {
   quitArm = v; quitEl.classList.toggle('arm', v);
@@ -179,11 +193,19 @@ const armQuit = (v) => {
 const mFocus = (i) => {
   mCur = (i + mBtns.length) % mBtns.length;
   mBtns.forEach((b, k) => b.classList.toggle('on', k === mCur));
-  if (mCur !== 1 && quitArm) armQuit(false);
+  if (mCur !== 2 && quitArm) armQuit(false);
 };
 const mOk = () => {
   if (mCur === 0) return setPaused(false);
-  if (!quitArm) { sfx('ok'); return armQuit(true); }
+  if (mCur === 1) {
+    sfx('ok'); mNav.stop();
+    return inkWipe(() => flow.go('loading', { mode: 'tutorial', char: 'zhaoyun', map: 'hulao' }));
+  }
+  if (game.mode !== 'tutorial' && !quitArm) { sfx('ok'); return armQuit(true); }
+  if (game.mode === 'free' && game.hero.kos > 0) {
+    recordOverallKos(game.hero.kos);
+    reportOwaScore(game.hero.kos);
+  }
   sfx('back'); mNav.stop();
   inkWipe(() => flow.go('title'));
 };
@@ -257,17 +279,20 @@ const screens = {
   title: createTitle($('title'), flow), select: createSelect($('select'), flow), loading: createLoading($('loading')),
   prologue: createPrologue($('prologue'), flow), result: createResult($('result'), flow),
 };
+const tutorial = createTutorial(hudEl, $('tut-done'), game, flow);
 // a win goes into the records (rec: what it beat and what it opened — the result screen shows both); reason: a fail
 // beat's defeat line
 on('story:end', (e) => {
   const rec = e.win ? record(ctx.ch, game.hero.char.id, game.diff.id, e.stats) : null;
-  inkWipe(() => flow.go('result', { ...ctx, char: game.hero.char.id, win: e.win, stats: e.stats, reason: e.reason, diff: game.diff, rec }));
+  const pb = e.stats.kos > 0 ? recordOverallKos(e.stats.kos) : null;
+  reportOwaScore(e.stats.kos);
+  inkWipe(() => flow.go('result', { ...ctx, char: game.hero.char.id, win: e.win, stats: e.stats, reason: e.reason, diff: game.diff, rec, pb }));
 });
 addEventListener('keydown', (e) => {
   // opens; the menu's own nav (registered first) closes it and marks the key handled
-  if (state === 'battle' && !paused && e.code === 'Escape' && !e.defaultPrevented) setPaused(true);
+  if (state === 'battle' && !paused && !tutorial.modalOpen() && e.code === 'Escape' && !e.defaultPrevented) setPaused(true);
 });
-addEventListener('blur', () => { if (state === 'battle') setPaused(true); });
+addEventListener('blur', () => { if (state === 'battle' && !tutorial.modalOpen()) setPaused(true); });
 
 // ---- loop
 let acc = 0, last = performance.now();
@@ -276,7 +301,7 @@ const frame = (now) => {
   // clamp at 0 too: the first rAF timestamp can precede the performance.now() taken at module init
   const d = Math.min(0.1, Math.max(0, (now - last) / 1000));
   acc += d * (game.timeScale ?? 1); last = now;                                  // story: victory slow-mo
-  if (paused) { acc = 0; input.sample(); return; }
+  if (paused || tutorial.modalOpen()) { acc = 0; input.sample(); return; }
   if (state !== 'battle') { acc = 0; input.sample(); if (!hold) render(d); return; }     // screens: the field idles behind them
   let n = 0;
   while (acc >= 1 / 60 && n < 4 && state === 'battle') { step(); acc -= 1 / 60; n++; }
@@ -288,5 +313,5 @@ const dev = params.get('go');
 // the page opens under full ink (index.html): the first screen is built and compiled under it, then the ink sweeps off
 const devChar = params.get('char') || 'zhaoyun';
 const devCh = chapter(params.get('ch') || CHAPTERS.find((m) => m.CH.heroes.includes(devChar))?.CH.id).CH.id;
-inkBoot(() => dev ? flow.go('battle', { mode: ['story', 'trial'].includes(dev) ? dev : 'free', char: devChar, ch: devCh, map: params.get('map') || undefined }) : flow.go('title'));
+inkBoot(() => dev ? flow.go('battle', { mode: ['story', 'trial', 'tutorial'].includes(dev) ? dev : 'free', char: devChar, ch: devCh, map: params.get('map') || undefined }) : flow.go('title'));
 requestAnimationFrame(frame);

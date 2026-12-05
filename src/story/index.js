@@ -64,7 +64,7 @@ export function createStory(game) {
   S.end = (win) => { if (!S.done) { S.done = true; game.timeScale = 1; emit('story:end', { win, stats: st.stats(), reason: S.reason }); } };
 
   // sim-side listeners (these events fire inside step(), so the bookkeeping stays deterministic)
-  on('hero:down', () => { if (S.mode !== 'free' && S.won < 0 && S.downT < 0) { S.downT = S.t; S.final = st.stats(); } });
+  on('hero:down', () => { if (S.mode !== 'free' && S.mode !== 'tutorial' && S.won < 0 && S.downT < 0) { S.downT = S.t; S.final = st.stats(); } });
   on('hero:hurt', (e) => { S.dmg += e.dmg; });
   on('ko', (e) => { if (e.officer && S.off) for (const k in S.off) if (S.off[k] === e.i) { S.dead[k] = true; S.off[k] = -1; } });
   const gone = (e) => { if (S.dead) S.dead[e.key] = true; };   // an actor KO'd or withdrawn: `down` for the script
@@ -149,7 +149,7 @@ export function createStory(game) {
   }
 
   st.reset = ({ mode = 'free', char = 'zhaoyun', ch } = {}) => {
-    C = mode === 'free' ? null : chapter(ch);
+    C = mode === 'free' || mode === 'tutorial' ? null : chapter(ch);
     Object.assign(S, { mode, char, ally: C?.CH.ally?.[char], t: 0, done: false, maxChain: 0,
       downT: -1, final: null, dmg: 0, beat: 0, beatT: 0, koBase: 0, off: {}, want: {}, dead: {}, q: [], sayUntil: 0, limit: Infinity, back: -Infinity,
       nag: null, nagT: -999, mBase: 0.4, won: -1, go: null, timerEnd: -1, fail: null, reason: null, def: null, buffEnd: Infinity });
@@ -159,6 +159,12 @@ export function createStory(game) {
     Object.assign(st, { target: null, timer: null, defend: null, hq: C?.CH.hq || null });
     if (mode === 'story') for (const id in GATES) setGate(id, false);  // spawnPoint() opened them all; the script opens each
     st.morale = C ? 0.4 : undefined;
+    if (mode === 'tutorial') {
+      c.setWaves(false);
+      c.setAllies(false);
+      c.spawnSquad({ x: h.x + Math.sin(h.yaw) * 8.5, z: h.z + Math.cos(h.yaw) * 8.5, n: 14, cols: 5 });
+      return;
+    }
     if (!C) c.spawnArmy();
     // allies: the chapter's van; free and a trial without one, a block behind the hero
     for (const v of C?.CH.van || [{ x: h.x, z: h.z - 9, n: 24, cols: 6 }]) c.spawnAllies(v);
@@ -172,6 +178,17 @@ export function createStory(game) {
     if (S.done) return;
     S.t++;
     if (h.combo > S.maxChain) S.maxChain = h.combo;
+    if (S.mode === 'tutorial') {
+      if (h.hp < h.hpMax && S.t % 6 === 0) h.hp = Math.min(h.hpMax, h.hp + 2);
+      if (S.t % 60 === 0) {
+        let alive = 0;
+        for (let i = 0; i < c.grunts; i++) if (c.st[i] !== ST.OFF && c.st[i] !== ST.DEAD) alive++;
+        if (alive < 6) {
+          c.spawnSquad({ x: h.x + Math.sin(h.yaw) * 9, z: h.z + Math.cos(h.yaw) * 9, n: 12, cols: 4 });
+        }
+      }
+      return;
+    }
     if (!C) { if (game.frame === 185) emit('story:say', { ...h.char.lines.intro, dur: 300 }); return; }   // the hero's opening line
 
     // victory: slow-mo on the killing blow (0.3× for ~5 s of wall time, eased back), the hero untouchable, then results
