@@ -21,6 +21,7 @@ import { ACTOR } from '../actors/actors.js';
 import { NPCS } from '../chars/npc/index.js';
 import { ground, zoneAt, GATES, MAP, TERRAIN as G, ROUTE, WATER, walkIn, openWater, waterPoint } from '../world/map.js';
 import { CHARS, paintPortrait } from '../chars/index.js';
+import { speak, stopVoice, voiceDuration } from '../audio/voices.js';
 
 // render-only seam: crowd view skips its 3D officer ▼ where the floating tags below take over
 export const HUD_TAG_R = 44.7;
@@ -111,6 +112,10 @@ export function createHud(root, game, camera) {
   const defI = $('.h-def .bar i'), defE = $('.h-def .bar em');
   const moraleI = $('.morale i'), [moraleA, moraleF] = $$('.morale span'), mapEl = $('.h-map');
   const mapCv = $('.h-map canvas'), map = mapCv.getContext('2d');
+  const coneGrad = map.createRadialGradient(100, 100, 0, 100, 100, 70);
+  coneGrad.addColorStop(0, 'rgba(200,240,255,0.3)'); coneGrad.addColorStop(1, 'rgba(200,240,255,0)');
+  let viewW = innerWidth, viewH = innerHeight, mapTick = 0, dlgRight = 0, dlgBot = 0, dlgDirty = false;
+  addEventListener('resize', () => { viewW = innerWidth; viewH = innerHeight; dlgDirty = true; mapTick = 0; });
   const offName = (i) => game.crowd.offName[i - game.crowd.grunts] || { zh: '敵將', en: 'OFFICER' };
   const cap = (en) => en.replace(/\b(\w)(\w*)/g, (m, a, b) => a + b.toLowerCase());
   const boss = $('.h-boss'), bossB = $('.h-boss b'), bossSeal = $('.h-boss .seal'), bossS = $('.h-boss span');
@@ -131,10 +136,13 @@ export function createHud(root, game, camera) {
   let lastMovesKey = '';
   // ---- event-driven state (frames are sim frames), rebuilt on every 'scenario' (game.frame restarts at 0)
   const S = {};
+  let sayDelayT = 0;
   const reset = () => {
+    clearTimeout(sayDelayT);
+    stopVoice();
     Object.assign(S, {
       lastCombo: 0, shownChain: 0, chainF: -99, chainQ: [], ghostN: 0, shownKo: 0, koF: -99, mile: 0, mileQ: 0, mileF: -99, busyF: -99,
-      lagHp: 1, lastF: 0, hurtF: -99, actF: 0, band: null, bandQ: [], dlg: null, waveF: -999, allyF: -999, tgt: -1, tgtF: -999, tgtKoF: -999,
+      lagHp: 1, lastF: 0, hurtF: -99, actF: 0, band: null, bandQ: [], dlg: null, dlgQ: [], dlgSeq: 0, waveF: -999, allyF: -999, tgt: -1, tgtF: -999, tgtKoF: -999,
       musouF: -999, musouEnd: -999, waves: [], introCut: 0, obj: null, zone: null, defLag: 1,
       boss: null, bossLag: 1, bossF: -999,                          // boss bar: the actor shown, its lag chunk, last hit frame
       flashMove: null, flashF: -999,
@@ -151,7 +159,7 @@ export function createHud(root, game, camera) {
     // keys row from the kit: an aim mode (kit.moves.aim, 黃忠) puts hold-K aim first, before the charge
     $('.h-intro .keys').innerHTML = `<kbd>WASD</kbd> 移動 move · <kbd>J</kbd> 輕擊 light combo (tap 1–6×) · ${ch.kit.moves.aim
       ? '<kbd>K</kbd> 長按瞄準 hold aim / mid-combo charge' : '<kbd>K</kbd> 蓄力 charge finisher (press mid-combo)'}<br>
-      <kbd>Space</kbd> 跳躍 jump · <kbd>L</kbd> 閃避 dodge · <kbd>I</kbd> 無雙 musou · <kbd>R</kbd> 鎖定 recenter · <kbd>H</kbd> 說明`;
+      <kbd>Space</kbd> 跳躍 jump · <kbd>L</kbd> 閃避 dodge · <kbd>I</kbd> 無雙 musou · <kbd>R</kbd> 鎖定 recenter · <kbd>M</kbd> 靜音 mute · <kbd>H</kbd> 說明`;
     paintPortrait($('.h-player canvas'), ch);
     for (const g of chainG) g.f = -99;
     for (const o of offs) o.lag = 1;
@@ -175,16 +183,46 @@ export function createHud(root, game, camera) {
   };
   // dialogue: speaker {zh, en} (default: the hero); portrait = CHARS id (default: the hero's) or {seal: glyph} (story
   // NPCs: a carved name seal instead of a face). side 'wei' turns the panel's rule and name vermilion (enemy speaking).
-  const say = (zh, en, dur = 300, speaker = game.hero.char.name, portrait = game.hero.char.id, side = 'shu') => {
-    S.dlg = { zh, en, f: game.frame, dur };
+  // Voiced via ElevenLabs studio cast; queued render-side so consecutive story lines never clip each other mid-sentence.
+  const presentSay = (item) => {
+    const { zh, en, dur, speaker, portrait, side, who, delayFrames = 0 } = item;
+    const vd = voiceDuration(who, en);
+    const effDur = vd ? Math.max(dur, Math.ceil((vd + 0.55) * 60)) : dur;
+    const seq = ++S.dlgSeq;
+    S.dlg = { zh, en, f: game.frame + delayFrames, dur: effDur, seq };
     text(dlgN, speaker.zh); text(dlgE, speaker.en.toUpperCase());
     const seal = portrait.seal;
     if (!seal) paintPortrait(dlgCv, CHARS[portrait] || NPCS[portrait]);
     set(dlgCv, 'display', seal ? 'none' : '');
     set(dlgSeal, 'display', seal ? 'block' : 'none'); if (seal) text(dlgSeal, seal);
     dlg.classList.toggle('wei', side === 'wei');
+    dlgDirty = true;
+    clearTimeout(sayDelayT);
+    const fireVoice = () => {
+      if (!S.dlg || S.dlg.seq !== seq) return;
+      speak(who, en, {
+        onEnd: (played) => {
+          if (played && S.dlg && S.dlg.seq === seq) {
+            const wantEnd = game.frame + 28;
+            if (S.dlg.f + S.dlg.dur > wantEnd) S.dlg.dur = Math.max(40, wantEnd - S.dlg.f);
+          }
+        },
+      });
+    };
+    if (delayFrames > 0) sayDelayT = setTimeout(fireVoice, Math.round(delayFrames * 1000 / 60));
+    else fireVoice();
   };
-  on('story:say', (e) => say(e.zh, e.en, e.dur ?? 300, e.speaker, e.portrait, e.side));
+  const say = (zh, en, dur = 300, speaker = game.hero.char.name, portrait = game.hero.char.id, side = 'shu', who = game.hero.char.id, delayFrames = 0, force = false) => {
+    const item = { zh, en, dur, speaker, portrait, side, who, delayFrames };
+    if (!force && S.dlg && game.frame < S.dlg.f + S.dlg.dur - 14) {
+      if (S.dlgQ.length >= 3) S.dlgQ.shift();
+      S.dlgQ.push(item);
+      return;
+    }
+    if (force) S.dlgQ.length = 0;
+    presentSay(item);
+  };
+  on('story:say', (e) => say(e.zh, e.en, e.dur ?? 300, e.speaker, e.portrait, e.side, e.who || game.hero.char.id));
   on('story:banner', (e) => banner(e.html, e.en, e.dur ?? 150, !!e.big, e.big ? 2 : 1));
   on('story:objective', (e) => { S.obj = e.zh ? { zh: e.zh, en: e.en || '', f: game.frame } : null; if (S.obj) { text(objB, e.zh); text(objS, e.en || ''); } });
   on('crowd:wave', (e) => {
@@ -206,8 +244,8 @@ export function createHud(root, game, camera) {
     banner(`敵將 <em>${zh}</em> 擊破！`, `Enemy officer ${cap(en)} defeated!`, 150);
     S.tgt = e.i; S.tgtKoF = game.frame;
   });
-  on('musou:start', () => { S.musouF = S.actF = game.frame; S.band = null; S.dlg = null; });
-  on('musou:end', () => { S.musouEnd = game.frame; const l = game.hero.char.lines.musouEnd; say(l.zh, l.en); S.dlg.f += 20; });
+  on('musou:start', () => { clearTimeout(sayDelayT); stopVoice(); S.musouF = S.actF = game.frame; S.band = null; S.dlg = null; S.dlgQ.length = 0; });
+  on('musou:end', () => { S.musouEnd = game.frame; const l = game.hero.char.lines.musouEnd; say(l.zh, l.en, 240, game.hero.char.name, game.hero.char.id, 'shu', game.hero.char.id, 20, true); });
   on('hero:hurt', () => { S.hurtF = S.actF = game.frame; });
   // actors lane: hero-model actors — banners in the story band (big for a boss), the boss bar follows the last one struck
   on('actor:spawn', (e) => {
@@ -236,9 +274,16 @@ export function createHud(root, game, camera) {
   return {
     update() {
       const h = game.hero, f = game.frame, c = game.crowd, { foe, ally } = game.army;
-      const W = root.clientWidth, H = root.clientHeight;
+      const W = viewW, H = viewH;
       const df = Math.max(0, f - S.lastF); S.lastF = f;
       const inMusou = h.state === 'musou';
+      // measure dialogue box BEFORE any style mutations this frame (prevents forced synchronous layout reflow)
+      if (dlgDirty && S.dlg) {
+        dlgDirty = false;
+        const r = H / 72;
+        dlgRight = Math.min(W * 0.72, 2.6 * r + Math.max(24, (S.dlg.en?.length || 20) * 0.85 + 10) * r);
+        dlgBot = 9.6 * r + 9.2 * r;
+      }
 
       // intro card (title + controls): first 3.5 s of a scenario; H toggles the controls back (hidden in tutorial where .h-tut owns top-left)
       // (an officer tag that would land on the card fades it out instead of being shoved aside: S.introCut, set below)
@@ -361,6 +406,7 @@ export function createHud(root, game, camera) {
         set(band, 'opacity', Math.min(1, bt / 6, (b.dur - bt) / 18).toFixed(2));
         set(band, 'transform', `scaleY(${Math.min(1, 0.3 + bt / 6).toFixed(3)})`);
       } else set(band, 'opacity', '0');
+      if (S.dlgQ.length && !inMusou && (!S.dlg || f >= S.dlg.f + S.dlg.dur)) presentSay(S.dlgQ.shift());
       const d = S.dlg, dt = d ? f - d.f : -1, dlgA = d && dt >= 0 && dt < d.dur ? Math.min(1, dt / 8, (d.dur - dt) / 16) : 0;
       if (dlgA > 0) {
         text(dlgP, d.zh); text(dlgS, d.en);
@@ -450,7 +496,8 @@ export function createHud(root, game, camera) {
       const mapL = W * 0.976 - 22.5 * rem, mapB = (dp ? 32 : 26) * rem;   // + the defend bar under the minimap
       const zones = [], bossOn = !!ba && !inMusou;                        // [right edge, bottom] of top-left HUD blocks
       if (tg >= 0 && introA < 0.5) zones.push([2.6 * rem + W * 0.36 + 2 * rem, 8.5 * rem]);
-      if (dlgA > 0) zones.push([dlg.offsetLeft + dlg.offsetWidth - 4 * rem, dlg.offsetTop + dlg.offsetHeight + rem]);   // minus the fade tail
+      if (dlgA > 0) zones.push([dlgRight, dlgBot]);
+      const bossL = W * 0.976 - (24.5 + 38) * rem, bossR = W * 0.976 - 24.5 * rem;
       const place = (o) => {                                              // keep a body inside the free screen area
         o.bx = Math.max(o.tw / 2 + rem, Math.min(W - o.tw / 2 - rem, o.bx));
         if (o.bx + o.tw / 2 > mapL && o.by - o.th < mapB) o.bx = mapL - o.tw / 2 - 0.5 * rem;
@@ -459,7 +506,7 @@ export function createHud(root, game, camera) {
           if (o.bx - o.tw / 2 >= r) continue;                             // body onto the officer: then beside it
           if (bt + o.th > o.ay - o.mkH + rem) o.bx = r + o.tw / 2 + 0.5 * rem; else top = Math.max(top, bt);
         }
-        if (bossOn && o.bx + o.tw / 2 > boss.offsetLeft && o.bx - o.tw / 2 < boss.offsetLeft + boss.offsetWidth) top = Math.max(top, 8 * rem);   // under the boss bar
+        if (bossOn && o.bx + o.tw / 2 > bossL && o.bx - o.tw / 2 < bossR) top = Math.max(top, 8 * rem);   // under the boss bar
         o.by = Math.min(H * 0.8, Math.max(o.by, top + o.th));
         return top;
       };
@@ -542,6 +589,8 @@ export function createHud(root, game, camera) {
       // (minimapLayer above: walkable ground, cliffs, water, castle wall, road), 10 m grid, closed gates in red, the
       // enemy HQ (def.hq) pinned to the rim while it is off the map, the current zone's name along the bottom;
       // units, view cone, reinforcement pings; officers off the map are pinned to its edge
+      // minimap: redraw at 30 Hz (every 2nd render) to halve Canvas2D CPU overhead with no perceptible loss
+      if ((mapTick++ & 1) !== 0 && f > 2) return;
       const R = 30, s = 100 / R, X = (x) => 100 - (x - h.x) * s, Y = (z) => 100 - (z - h.z) * s;
       map.clearRect(0, 0, 200, 200);
       map.fillStyle = 'rgba(18,12,9,0.88)'; map.fillRect(0, 0, 200, 200);   // near-opaque: bright fires / walls must not read through
@@ -588,9 +637,7 @@ export function createHud(root, game, camera) {
       }
       map.globalAlpha = 1;
       const cy = game.cam.yaw;
-      const cone = map.createRadialGradient(100, 100, 0, 100, 100, 70);
-      cone.addColorStop(0, 'rgba(200,240,255,0.3)'); cone.addColorStop(1, 'rgba(200,240,255,0)');
-      map.fillStyle = cone;
+      map.fillStyle = coneGrad;
       map.beginPath(); map.moveTo(100, 100); map.arc(100, 100, 70, -Math.PI / 2 - cy - 0.5, -Math.PI / 2 - cy + 0.5); map.fill();
       const dots = (from, to, color) => {                            // soldiers [from, to) as 3 px dots
         map.fillStyle = color;

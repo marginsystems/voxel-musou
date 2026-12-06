@@ -61,6 +61,7 @@ export const CONTROLS = [   // also the pause menu's table (main.js)
   ['視角', 'Camera', 'mouse (click the field to lock it) / <kbd>Q</kbd><kbd>E</kbd>', 'right stick'],
   ['鎖定', 'Recenter', '<kbd>R</kbd> — behind you, or onto the nearest officer', '<kbd>L1</kbd> <kbd>L2</kbd>'],
   ['瞄準', 'Aim (黃忠)', 'hold <kbd>K</kbd> / right click (standing or running) — mouse or stick aims, release to loose', 'hold <kbd>Y</kbd> △'],
+  ['靜音', 'Mute Audio', '<kbd>M</kbd> — toggle music, SFX & voice acting', ''],
   ['暫停', 'Pause', '<kbd>Esc</kbd> (also frees the mouse)', ''],
 ];
 
@@ -263,7 +264,7 @@ export function createTitle(el, flow) {
   };
   // "press any key": any key wakes the menu and is swallowed (capture, before the menu driver would act on it too)
   let active = false;
-  addEventListener('keydown', (e) => { if (active && pre && !e.metaKey && !e.ctrlKey) { e.stopImmediatePropagation(); e.preventDefault(); wake(); } }, true);
+  addEventListener('keydown', (e) => { if (active && pre && !e.metaKey && !e.ctrlKey && e.code !== 'KeyM') { e.stopImmediatePropagation(); e.preventDefault(); wake(); } }, true);
   const pick = (d) => (dmode ? dfocus(dcur + d) : cmode ? cfocus(ccur + d) : focus(cur + d));
   const nav = createNav({ move: (d) => { if (pre) wake(); else if (!panel && !busy) pick(d); }, ok, back });
   const point = (b, quiet) => (b.dataset.d ? dfocus(+b.dataset.d, quiet) : b.dataset.c ? cfocus(+b.dataset.c, quiet) : focus(+b.dataset.i, quiet));

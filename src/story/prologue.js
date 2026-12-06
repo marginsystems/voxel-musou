@@ -7,6 +7,8 @@
 // The paper, grain, filters, vignette and arrow ink are this frame's; the map art and the stamp are rebuilt from the
 // chapter on every enter. Render-side DOM only (wall-clock timers); nothing here touches the sim.
 import { chapter } from './chapters.js';
+import { speak, stopVoice, preloadVoices, voiceDuration } from '../audio/voices.js';
+import { sfx } from '../ui/menu.js';
 
 const NUM = ['壹', '貳', '參', '肆', '伍', '陸', '柒', '捌', '玖', '拾'];
 const HOLD = 0.8;                                  // s held to skip (index.html: the ring's .on transition)
@@ -62,14 +64,22 @@ export function createPrologue(el, flow) {
     k = i;
     if (k >= PROLOGUE.length) return stamp();
     const c = PROLOGUE[k], v = c.v;
+    stopVoice();
     card.classList.remove('on');                             // the old card fades, then the new one is written in
     clearTimeout(swapT);
+    const swapDelay = k ? 380 : 0;
     swapT = setTimeout(() => {
       cols.innerHTML = v.cols.map((t, j) => `<span style="--i:${j}">${t}</span>`).join('');
       en.textContent = v.en;
       void card.offsetWidth;                                 // commit the masked start so the reveal transitions
       card.classList.add('on');
-    }, k ? 380 : 0);
+      const cardIdx = k;
+      speak('narrator', v.en, {
+        onEnd: (played) => {
+          if (played && phase === 'cards' && k === cardIdx) later(() => show(cardIdx + 1), 0.72);
+        },
+      });
+    }, swapDelay);
     for (const m of el.querySelectorAll('[data-id]')) {     // this card's marks draw in; earlier ones stay, dimmed
       const id = m.dataset.id, now = c.show.includes(id), before = PROLOGUE.slice(0, k).some((p) => p.show.includes(id));
       m.classList.toggle('on', now || before); m.classList.toggle('hot', now);
@@ -91,18 +101,23 @@ export function createPrologue(el, flow) {
     tx = Math.max(-lim, Math.min(lim, tx)); ty = Math.max(-lim, Math.min(lim, ty));
     map.style.transform = `translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%) scale(${s})`;
     pips.innerHTML = PROLOGUE.map((_, j) => `<b class="${j === k ? 'on' : j < k ? 'past' : ''}">${NUM[j]}</b>`).join('');
-    later(() => show(k + 1), 1.4 + v.cols.length * 0.55 + Math.min(3.2, 1.6 + v.en.length * 0.018));
+    const textSec = 1.4 + v.cols.length * 0.55 + Math.min(3.2, 1.6 + v.en.length * 0.018);
+    const vSec = voiceDuration('narrator', v.en);
+    later(() => show(k + 1), vSec ? Math.max(textSec, vSec + swapDelay / 1000 + 1.5) : textSec);
   }
   function stamp() {
     if (phase === 'stamp' || phase === 'out') return;
+    stopVoice();
     phase = 'stamp'; k = PROLOGUE.length; stampAt = performance.now(); clearTimeout(swapT);
     el.classList.add('stamped'); card.classList.remove('on');
     for (const m of el.querySelectorAll('[data-id]')) { m.classList.add('on'); m.classList.remove('hot'); }
     map.style.transform = 'translate(0, 0) scale(1.06)';
+    sfx('stamp');
     later(go, 3.4);
   }
   function go() {
     if (phase === 'out') return;
+    stopVoice();
     phase = 'out'; el.classList.add('out');
     later(() => flow.go('battle', ctx), 0.55);          // index.html #prologue.out: the fade off the field
   }
@@ -142,6 +157,7 @@ export function createPrologue(el, flow) {
       }
       // this hero's cards: his branch, else the card's own text; a card with neither is skipped
       PROLOGUE = C.PROLOGUE.map((p) => ({ ...p, v: p[c.char] || p })).filter((p) => p.v.cols).slice(0, NUM.length);
+      preloadVoices(PROLOGUE.map((p) => ['narrator', p.v.en]));
       el.classList.remove('stamped', 'out', 'open'); card.classList.remove('on');
       for (const m of el.querySelectorAll('[data-id]')) m.classList.remove('on', 'hot');
       map.style.transform = 'translate(0, 0) scale(1.1)';
@@ -152,6 +168,7 @@ export function createPrologue(el, flow) {
       later(() => show(0), 1.1);
     },
     exit() {
+      stopVoice();
       phase = 'off'; clearTimeout(timer); clearTimeout(swapT); clearTimeout(holdTimer);
       removeEventListener('keydown', key); removeEventListener('keyup', key);
     },

@@ -11,6 +11,7 @@ import { CHARS } from '../chars/index.js';
 import { replay } from './menu.js';
 import { difficulty } from '../core/difficulty.js';
 import { chapter } from '../story/chapters.js';
+import { preloadVoices } from '../audio/voices.js';
 
 /** [zh, en] band label for a flow ctx: the chapter (story), the trial, or the battlefield (free: the chapter ctx.ch's
  *  field). */
@@ -43,9 +44,9 @@ export function createLoading(el) {
     </section>
     <footer class="l-foot">
       <p class="l-tip"><span>心得</span><b></b><small></small></p>
-      <div class="l-prog"><p class="l-state"><b></b><small></small></p><div class="l-bar"><i></i></div></div>
+      <div class="l-prog"><p class="l-state"><b></b><small></small></p><div class="l-bar"><div class="l-fill"><i></i></div></div></div>
     </footer>`;
-  const $ = (s) => el.querySelector(s), bar = $('.l-bar i');
+  const $ = (s) => el.querySelector(s), bar = $('.l-bar');
   const state = (zh, en) => { $('.l-state b').textContent = zh; $('.l-state small').textContent = en; };
   return {
     enter(c) {
@@ -64,10 +65,34 @@ export function createLoading(el) {
       $('.l-tip b').textContent = t[0]; $('.l-tip small').textContent = t[1];
       state('出陣準備', 'Marshalling the army');           // first stage label; deploy() then climbs 點將 → 佈陣 → 整軍備戰
       this.progress(0.06);
+      // Preload hero lines + upcoming prologue narration + opening battle lines while deploying
+      const pre = [[ch.id, ch.lines.intro.en], [ch.id, ch.lines.musouEnd.en]];
+      if (c.mode === 'story' || c.mode === 'trial') {
+        const C = chapter(c.ch);
+        if (c.mode === 'story' && !c.retry && C.PROLOGUE) {
+          for (const p of C.PROLOGUE) {
+            const v = p[ch.id] || p;
+            if (v?.en) pre.push(['narrator', v.en]);
+          }
+        }
+        const ally = C.CH.ally?.[ch.id];
+        let count = 0;
+        for (const b of C.BEATS || []) {
+          for (const l of b.say || []) {
+            const pick = l[ch.id], enLine = pick ? pick[1] : l.en;
+            if (!enLine) continue;
+            const who = l.who === 'hero' ? ch.id : l.who === 'ally' ? ally : l.who;
+            pre.push([who, enLine]);
+            if (++count >= 8) break;
+          }
+          if (count >= 8) break;
+        }
+      }
+      preloadVoices(pre);
     },
     exit() {},
     /** p 0..1 plus the stage's label: real set-up stages (main.js deploy). */
-    progress(p, zh, en) { bar.style.transform = `scaleX(${p})`; if (zh) state(zh, en); },
-    ready() { el.classList.add('ready'); state('出陣', 'To battle'); },
+    progress(p, zh, en) { bar.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(4)); if (zh) state(zh, en); },
+    ready() { bar.style.setProperty('--p', '1'); el.classList.add('ready'); state('出陣', 'To battle'); },
   };
 }

@@ -38,6 +38,8 @@ import { createCamSim, createCameraRig } from './camera/camera.js';
 import { createVfx } from './vfx/vfx.js';
 import { createHud } from './ui/hud.js';
 import { createAudio } from './audio/audio.js';
+import { toggleMute, isMuted, onMuteChange } from './audio/ctx.js';
+import { stopVoice } from './audio/voices.js';
 import { CHARS } from './chars/index.js';
 import { spawnPoint, MAP } from './world/map.js';
 import { HOME } from './world/maps/index.js';
@@ -213,7 +215,27 @@ const mNav = createNav({ move: (d) => { mFocus(mCur + d); sfx('move'); }, ok: mO
 const setPaused = (v) => {
   paused = v; menu.hidden = !v; hudEl.hidden = v; input.sample();   // sample(): drop keys pressed on the menu
   if (v) { mFocus(0); armQuit(false); mNav.start(); } else mNav.stop();
+  document.body.classList.toggle('in-battle', state === 'battle' && !v);
+  emit('pause', { paused: v });
 };
+const audioBtn = $('audio-btn');
+const syncAudioBtn = (m) => {
+  if (!audioBtn) return;
+  audioBtn.classList.toggle('muted', m);
+  audioBtn.setAttribute('aria-pressed', m ? 'true' : 'false');
+  audioBtn.innerHTML = m ? '<i>靜</i><span>MUTED</span><kbd>M</kbd>' : '<i>音</i><span>SOUND</span><kbd>M</kbd>';
+};
+if (audioBtn) {
+  syncAudioBtn(isMuted());
+  onMuteChange(syncAudioBtn);
+  audioBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); audioBtn.blur(); });
+}
+addEventListener('keydown', (e) => {
+  if (e.code === 'KeyM' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault();
+    toggleMute();
+  }
+});
 mBtns.forEach((b, i) => {
   b.addEventListener('pointerenter', () => { if (mCur !== i) { mFocus(i); sfx('move'); } });
   b.addEventListener('click', () => { mFocus(i); mOk(); });
@@ -222,12 +244,14 @@ const flow = {
   /** Enter a flow state: 'title' | 'select' | 'loading' | 'prologue' | 'battle' | 'result' (ctx: see each screen module). */
   go(s, c = {}) {
     if (s === 'loading' && state === 'select') c.art = arts[c.char] = snapArt();
+    if (state && state !== s) stopVoice();
     if (screens[state]) { screens[state].exit(); $(state).hidden = true; }
     const set = state === 'loading' || state === 'prologue';   // deploy() already started this battle (its field is on screen)
     state = s; ctx = c;
     if (s === 'title') { world.load(HOME); game.crowd.reset(); }   // menus stand on HOME, the field empty (under the ink)
     if (s === 'battle') { if (!set) startBattle(c); setPaused(false); replay(hudEl, 'in'); }
     else { setPaused(false); hudEl.hidden = true; $(s).hidden = false; screens[s].enter(c); }
+    document.body.classList.toggle('in-battle', s === 'battle' && !paused);
     emit('flow', { state: s, ctx: c });
     if (s === 'loading') { deploy(c); return nextFrame(); }
     // Results and the prologue only change DOM; a deployed battle is already compiled and presented.

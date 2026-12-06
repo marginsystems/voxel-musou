@@ -6,16 +6,23 @@
 // left (≈ 0.4 s to cover, the next screen is swapped in under full ink, ≈ 0.5 s to uncover). Transform-only animation
 // of one composited layer: no layout work, holds 60 fps at any size.
 import { noiseBuf } from '../audio/bank.js';
+import { getAudio, unlockAudio, loadBuffer } from '../audio/ctx.js';
 
-// ---------------------------------------------------------------- sound (own tiny WebAudio graph; audio.js is battle-only)
-let ac = null;
-function actx() {
-  if (!ac) try { ac = new AudioContext({ latencyHint: 'interactive' }); } catch { return null; }
-  if (ac.state === 'suspended') ac.resume();
-  return ac;
+// ---------------------------------------------------------------- sound (shared ctx.js uiBus + studio ElevenLabs UI SFX)
+const UI_BUFFERS = {};
+const UI_FILES = { move: 'ui_move', ok: 'ui_ok', stamp: 'ui_stamp', swish: 'ui_swish' };
+let uiLoaded = false;
+function loadUiSfx() {
+  if (uiLoaded) return;
+  uiLoaded = true;
+  for (const [k, name] of Object.entries(UI_FILES)) {
+    loadBuffer(`./assets/audio/sfx/${name}.mp3`).then((b) => { if (b) UI_BUFFERS[k] = b; });
+  }
 }
-// one voice: oscillator (type, f0 → f1) or filtered noise, exponential decay
-function voice(c, { type = 'sine', f0, f1 = f0, gain, dur, at = 0, lp = 0, bp = 0 }) {
+if (typeof window !== 'undefined') loadUiSfx();
+
+// one voice fallback: oscillator (type, f0 → f1) or filtered noise, exponential decay
+function voice(c, dst, { type = 'sine', f0, f1 = f0, gain, dur, at = 0, lp = 0, bp = 0 }) {
   const t = c.currentTime + at, g = c.createGain();
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(gain, t + 0.004);
@@ -25,7 +32,7 @@ function voice(c, { type = 'sine', f0, f1 = f0, gain, dur, at = 0, lp = 0, bp = 
   else { src = c.createOscillator(); src.type = type; src.frequency.setValueAtTime(f0, t); src.frequency.exponentialRampToValueAtTime(f1, t + dur); }
   let n = src;
   if (lp || bp) { const f = c.createBiquadFilter(); f.type = lp ? 'lowpass' : 'bandpass'; f.frequency.value = lp || bp; f.Q.value = lp ? 0.7 : 4; n.connect(f); n = f; }
-  n.connect(g).connect(c.destination);
+  n.connect(g).connect(dst);
   src.start(t); src.stop(t + dur + 0.02);
 }
 const SFX = {
@@ -37,8 +44,22 @@ const SFX = {
     { f0: 988, gain: 0.05, dur: 1.1, at: 0.05 }, { f0: 1480, gain: 0.035, dur: 0.8, at: 0.05 }],
   swish: [{ type: 'noise', bp: 900, gain: 0.12, dur: 0.35 }, { type: 'noise', bp: 2400, gain: 0.05, dur: 0.22, at: 0.05 }],
 };
-/** Play a UI cue: 'move' | 'ok' | 'back' | 'stamp' | 'swish'. Silent until the first key/click (autoplay policy). */
-export function sfx(kind) { const c = actx(); if (c) for (const v of SFX[kind]) voice(c, v); }
+const UI_GAIN = { move: 0.42, ok: 0.72, stamp: 0.82, swish: 0.48 };
+/** Play a UI cue: 'move' | 'ok' | 'back' | 'stamp' | 'swish'. Routes through shared ctx.js uiBus. */
+export function sfx(kind) {
+  unlockAudio();
+  const { ctx, uiBus } = getAudio();
+  if (!ctx || !uiBus) return;
+  const buf = UI_BUFFERS[kind];
+  if (buf) {
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const g = ctx.createGain(); g.gain.value = UI_GAIN[kind] ?? 0.65;
+    s.connect(g).connect(uiBus);
+    s.start(ctx.currentTime);
+    return;
+  }
+  for (const v of SFX[kind] || []) voice(ctx, uiBus, v);
+}
 
 // ---------------------------------------------------------------- menu input
 const KEYS = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1, ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };

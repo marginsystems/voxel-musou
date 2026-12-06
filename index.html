@@ -262,11 +262,11 @@
   #menu table { position: absolute; right: 6rem; top: 50%; transform: translateY(-50%); align-self: flex-start; border-collapse: collapse;
     font: 500 1.45rem/1 var(--sans); border-left: .3rem solid #b3261e;
     background: linear-gradient(90deg, rgba(12,8,6,.86), rgba(12,8,6,.7)); box-shadow: 0 0 4rem 2rem rgba(12,8,6,.5); }
-  #menu td { padding: .6rem 1.4rem; white-space: nowrap; }
-  #menu td:first-child { font: 700 2.2rem/1 var(--kai); color: #f2c14e; }
-  #menu td:first-child small { font: 500 1.3rem/1 var(--sans); letter-spacing: .15em; color: #cdbb9c; margin-left: .8rem; }
+  #menu td { padding: .48rem 1.35rem; white-space: nowrap; }
+  #menu td:first-child { font: 700 2.1rem/1 var(--kai); color: #f2c14e; }
+  #menu td:first-child small { font: 500 1.25rem/1 var(--sans); letter-spacing: .14em; color: #cdbb9c; margin-left: .8rem; }
   #menu td.pad { color: #c9b995; }
-  #menu td:nth-child(2) { white-space: normal; max-width: 34rem; line-height: 1.45; }   /* the pad column must not push the table over the name */
+  #menu td:nth-child(2) { white-space: normal; max-width: 34rem; line-height: 1.38; }   /* the pad column must not push the table over the name */
   /* 繼續 / 撤退 (#go / #quit): brush items; the focused one (main.js pause nav, .on) gets the title menu's red diamond + a
      gold swash, nudged right */
   #menu button { position: relative; align-self: flex-start; margin: 1rem 0 0 .2rem; padding: .6rem 0 1rem 3rem; cursor: pointer; border: 0;
@@ -285,7 +285,7 @@
   #menu #quit.arm { color: #ffb49a; }
   #menu #quit.arm small { display: block; margin: .7rem 0 0; color: #f4d8b8; }
   #menu #quit.arm::after { background: linear-gradient(90deg, #d23a24, rgba(210,58,36,0)); }
-  #menu .hint { margin: 3rem 0 0 .4rem; font: 500 max(13px, 1.4rem)/1.5 var(--sans); letter-spacing: .08em; opacity: .85; }
+  #menu .hint { margin: 2.6rem 0 0 .4rem; max-width: 40rem; font: 500 max(13px, 1.35rem)/1.75 var(--sans); letter-spacing: .06em; opacity: .85; }
 
   /* ---- flow screens (main.js): one fixed full-screen layer each, shown one at a time (hidden attribute);
      ui lane: #title #select · story lane: #prologue #result — each lane styles its own screen below its own marker. */
@@ -749,17 +749,23 @@
   .l-state { margin: 0 0 1rem; text-align: right; }
   .l-state b { font: 700 2.8rem/1 var(--brush); letter-spacing: .3rem; color: #efe0c2; }
   .l-state small { font: 600 max(13px, 1.3rem)/1 var(--sans); letter-spacing: .12em; margin-left: .8rem; color: #dccdb0; }
-  .l-bar { position: relative; height: 1.3rem; overflow: hidden; transform: skewX(-24deg); background: rgba(10,7,6,.85); box-shadow: 0 0 0 .1rem #8a6424; }
-  .l-bar i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); transition: transform .45s cubic-bezier(.3,0,.2,1);
-    background: repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 .2rem, transparent .2rem .6rem), linear-gradient(#fff2b8, #f2c14e 45%, #b8791c);
-    box-shadow: 0 0 .8rem rgba(255,200,80,.6); }
-  .l-bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,250,230,.55), transparent);
-    animation: barSheen 1.3s linear infinite; }
+  .l-bar { position: relative; height: 1.3rem; overflow: hidden; transform: skewX(-24deg); background: rgba(10,7,6,.85); box-shadow: 0 0 0 .1rem #8a6424; --p: 0; }
+  .l-fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * 100%); overflow: hidden;
+    transition: width .42s cubic-bezier(.3,0,.2,1); box-shadow: 0 0 .8rem rgba(255,200,80,.6); }
+  .l-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 40rem;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 .2rem, transparent .2rem .6rem), linear-gradient(#fff2b8, #f2c14e 45%, #b8791c); }
+  .l-fill::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 38%;
+    background: linear-gradient(90deg, transparent, rgba(255,252,235,.72) 50%, transparent);
+    animation: barSheen 1.2s ease-in-out infinite; }
+  .l-fill::before { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: .38rem; z-index: 2;
+    background: linear-gradient(90deg, rgba(255,244,200,0), #fffbe6);
+    box-shadow: 0 0 .7rem .18rem rgba(255,220,120,.9); }
   #loading.ready .l-state b { color: #ffe3a0; text-shadow: 0 0 1.2rem rgba(255,190,60,.8); }
   #loading.ready .l-bar { box-shadow: 0 0 0 .1rem #ffe8a0, 0 0 1.4rem rgba(255,200,80,.8); }
+  #loading.ready .l-fill::before { opacity: 0; transition: opacity .25s; }
   #loading.in .l-name h1 { animation: nameIn .6s cubic-bezier(.3,0,.2,1) .12s both; }
   #loading.in :is(.l-ch, .l-en, .l-line, .l-foot) { animation: fadeIn .5s ease .25s both; }
-  @keyframes barSheen { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+  @keyframes barSheen { from { transform: translateX(-108%); } to { transform: translateX(278%); } }
   #result .ui-foot { left: 8vw; right: 6rem; pointer-events: none; }
 
   /* story lane: #prologue / #result styles */
@@ -1027,6 +1033,21 @@
   #tut-done .td-btns button:hover, #tut-done .td-btns button:focus-visible { filter: brightness(1.12); outline: .2rem solid #ffe7a3; outline-offset: .3rem; }
   #tut-done .td-foot { margin: 1.6rem 0 0; font: 500 max(12px, 1.25rem)/1 var(--sans); color: #b9a888; }
 
+  /* subtle native ink/gold audio mute toggle (visible on menus/prologue/result/pause; 'M' works everywhere) */
+  #audio-btn { position: fixed; top: 2rem; right: 2.6rem; z-index: 5; display: inline-flex; align-items: center; gap: .65rem;
+    padding: .42rem .9rem .42rem .55rem; cursor: pointer; border: .1rem solid rgba(214,170,90,.48); border-radius: .35rem;
+    background: rgba(14,9,7,.72); color: #efe3cc; font: 600 max(11px, 1.15rem)/1 var(--sans); letter-spacing: .12em;
+    box-shadow: 0 .3rem 1.2rem rgba(0,0,0,.45); backdrop-filter: blur(.25rem); transition: opacity .22s, border-color .2s, background .2s; }
+  #audio-btn i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .24rem; font: 700 1.45rem/1 var(--brush);
+    font-style: normal; color: #fbe9d6; background: #2c6a48; box-shadow: inset 0 0 0 .12rem rgba(251,233,214,.65); }
+  #audio-btn kbd { display: inline-block; font: 700 max(10px, 1.05rem)/1 var(--sans); padding: .18rem .38rem;
+    border: .1rem solid rgba(239,227,207,.5); border-radius: .24rem; background: rgba(0,0,0,.45); color: #f4ead8; }
+  #audio-btn:hover, #audio-btn:focus-visible { border-color: #f2c14e; background: rgba(24,16,10,.88); outline: none; }
+  #audio-btn.muted { border-color: rgba(179,38,30,.75); color: #d8c0a8; }
+  #audio-btn.muted i { background: var(--sealr); }
+  body.in-battle #audio-btn:not(.muted) { opacity: 0; pointer-events: none; }
+  body.in-battle #audio-btn.muted { top: auto; bottom: 1rem; right: 2.4%; opacity: .75; }
+
   /* reduced motion: every CSS animation / transition lands at once; the ink-wait ring stands still, the prologue doesn't lift */
   @media (prefers-reduced-motion: reduce) {
     *, ::before, ::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
@@ -1045,8 +1066,9 @@
   <button id="go" style="--d:.14s">繼續<small>Resume</small></button>
   <button id="train" style="--d:.17s">演武入門<small>Training</small></button>
   <button id="quit" style="--d:.20s">撤退<small>Quit to title</small></button>
-  <div class="hint" style="--d:.24s"><kbd>↑</kbd><kbd>↓</kbd> 選擇 Select · <kbd>Enter</kbd><kbd class="pad">A</kbd> 決定 Confirm · <kbd>Esc</kbd><kbd class="pad">B</kbd> 繼續 Resume</div>
+  <div class="hint" style="--d:.24s"><kbd>↑</kbd><kbd>↓</kbd> 選擇 Select · <kbd>Enter</kbd><kbd class="pad">A</kbd> 決定 Confirm · <kbd>M</kbd> 靜音 Mute · <kbd>Esc</kbd><kbd class="pad">B</kbd> 繼續 Resume</div>
 </div>
+<button id="audio-btn" type="button" title="Toggle Audio (M)"><i>音</i><span>SOUND</span><kbd>M</kbd></button>
 <div id="tut-done" hidden></div>
 <!-- flow screens (main.js). ui lane: #title #select · story lane: #prologue #result -->
 <div id="title" class="scr" hidden></div>

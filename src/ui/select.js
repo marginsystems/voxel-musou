@@ -26,6 +26,7 @@ import { difficulty } from '../core/difficulty.js';
 import { best, locked } from '../core/progress.js';
 import { chapter } from '../story/chapters.js';
 import { dotTex, scatter, stagePoint, standOfficer, poseOfficer } from './stage.js';
+import { speak, stopVoice, preloadVoices } from '../audio/voices.js';
 
 const STATS = [['atk', '攻', 'Attack'], ['def', '防', 'Defence'], ['speed', '速', 'Speed'], ['range', '射程', 'Reach']];
 // stage framing: officer ≈ 6.3 m from the lens, 30° vFOV (full body + headroom), aim shifted so he stands at x ≈ 75 %
@@ -61,7 +62,14 @@ export function createSelect(el, flow) {
       <span><kbd>Drag</kbd>旋轉<small>Turn</small></span></footer>`;
   const $ = (s) => el.querySelector(s), cards = {};
   for (const b of el.querySelectorAll('.s-card')) { cards[b.dataset.id] = b; paintPortrait(b.querySelector('canvas'), CHARS[b.dataset.id]); }
-  let ctx = {}, ids = ALL, cur = ALL[0], busy = false, spinT = 0;   // ids: this visit's roster; cur: the focused id
+  let ctx = {}, ids = ALL, cur = ALL[0], busy = false, spinT = 0, sayT = 0;   // ids: this visit's roster; cur: the focused id
+
+  function announce(id, delay = 170) {
+    clearTimeout(sayT);
+    const line = CHARS[id]?.lines?.intro?.en;
+    if (!line) return;
+    sayT = setTimeout(() => { if (!el.hidden && !busy && cur === id) speak(id, line, { gain: 0.94 }); }, delay);
+  }
 
   // ---- 2D: info panel
   function show(i, quiet) {
@@ -96,14 +104,14 @@ export function createSelect(el, flow) {
     $('.s-info').scrollTop = 0;
     replay(el, 'swap');                                    // name ink-in, stat bars refill, voice line brush reveal
     spinT = 0;
-    if (!quiet) sfx('move');
+    if (!quiet) { sfx('move'); announce(id, 170); }
   }
 
   const go = () => {
     if (busy) return;
     if (wiping()) return afterWipe(go);             // pressed while this screen is still being uncovered: queued
     if (locked(cur)) return sfx('back');
-    busy = true;
+    busy = true; clearTimeout(sayT);
     stamp($('.s-act'), '出陣');
     const id = cur;
     setTimeout(() => inkWipe(() => flow.go('loading', { mode: ctx.mode, ch: ctx.ch, map: ctx.map, char: id })), 520);
@@ -111,7 +119,7 @@ export function createSelect(el, flow) {
   const back = () => {
     if (busy) return;
     if (wiping()) return afterWipe(back);
-    busy = true; sfx('back');
+    busy = true; clearTimeout(sayT); stopVoice(); sfx('back');
     inkWipe(() => flow.go('title'));
   };
   const nav = createNav({ move: (d) => { if (!busy) show(ids.indexOf(cur) + d); }, ok: go, back });
@@ -207,9 +215,11 @@ export function createSelect(el, flow) {
         chip.textContent = lk ? '鎖' : r; chip.className = `t-rk r${r}`;
       }
       if (!ids.includes(cur)) { cards[cur].classList.remove('on'); cur = ids[0]; }
+      preloadVoices(ids.map((id) => [id, CHARS[id].lines.intro.en]));
       show(ids.indexOf(cur), true); replay(el, 'in');       // header, roster and actions slide in as the ink uncovers
+      afterWipe(() => announce(cur, 260));
       nav.start();
     },
-    exit() { nav.stop(); drag = null; if (group) group.visible = false; if (key) key.position.copy(keyHome); },
+    exit() { clearTimeout(sayT); stopVoice(); nav.stop(); drag = null; if (group) group.visible = false; if (key) key.position.copy(keyHome); },
   };
 }

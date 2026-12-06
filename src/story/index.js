@@ -76,7 +76,7 @@ export function createStory(game) {
     const pick = line[S.char], zh = pick ? pick[0] : line.zh, en = pick ? pick[1] : line.en;
     if (!zh) return;
     const who = line.who === 'ally' ? S.ally : line.who === S.char ? 'hero' : line.who;
-    const e = { zh, en, dur: Math.max(160, Math.min(270, 100 + zh.length * 8)) };   // ≈ 2.7-4.5 s: DW8 pace
+    const e = { zh, en, who: who === 'hero' ? S.char : who, dur: Math.max(160, Math.min(270, 100 + zh.length * 8)) };   // ≈ 2.7-4.5 s: DW8 pace
     if (who !== 'hero') {
       const p = C.SPK[who], ch = CHARS[p?.char || who] || NPCS[p?.char || who];
       if (!p && !ch) return;
@@ -189,7 +189,7 @@ export function createStory(game) {
       }
       return;
     }
-    if (!C) { if (game.frame === 185) emit('story:say', { ...h.char.lines.intro, dur: 300 }); return; }   // the hero's opening line
+    if (!C) { if (game.frame === 185) emit('story:say', { ...h.char.lines.intro, who: h.char.id, dur: 300 }); return; }   // the hero's opening line
 
     // victory: slow-mo on the killing blow (0.3× for ~5 s of wall time, eased back), the hero untouchable, then results
     if (S.won >= 0) {

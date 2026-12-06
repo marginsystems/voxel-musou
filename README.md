@@ -29,11 +29,17 @@
 
 ---
 
-## Open Web Arcade — Arcade Edition v2
+## Open Web Arcade — Arcade Edition v3
 
-This fork (`marginsystems/voxel-musou`) powers the live build hosted on [Open Web Arcade](https://openwebarcade.com/games/voxel-musou), maintained by **Marat Arguinbaev (`marginsystems`)** and polished with **Google Gemini 4 Neon** (December 2026), keeping the original MIT license and full credit to **BubuAi (`mike007jd/voxel-musou`)** intact.
+This fork (`marginsystems/voxel-musou`) powers the live build hosted on [Open Web Arcade](https://openwebarcade.com/games/voxel-musou), maintained by **Marat Arguinbaev (`marginsystems`)**, keeping the original MIT license and full credit to **BubuAi (`mike007jd/voxel-musou`)** intact.
 
-Enhancements in this edition:
+### New in v3
+- **Full Studio Voice Acting (265 Voiced Lines)**: Every prologue scroll narration, chapter & trial victory epilogue, officer select intro, Musou signature cry, and all 4 chapters of in-battle story dialogue are fully voice-acted with a distinct multi-voice Three Kingdoms cast, automatic music ducking, preloading, and render-side dialogue queueing so lines never clip mid-sentence.
+- **Three Kingdoms Soundtrack & Combat SFX Overhaul**: Replaced the constant passive breathing/groaning ambience with 4 custom state-aware music tracks (`lobby` guzheng/erhu/dizi, `prologue` guqin chronicle bed, dynamic `battle` taiko/erhu/rock theme, and `victory` fanfare/epilogue) plus 32 studio combat & UI sound effects routed through one shared WebAudio graph with an `M` mute hotkey and native ink/gold audio toggle.
+- **Loading Bar Shimmer Fix**: Clipped the golden loading sheen strictly inside the `.l-fill` progress container with a glowing leading edge so the shimmer always tracks actual load progress cleanly.
+- **FPS & Frame-Pacing Optimizations**: Eliminated per-step 640 KB spatial hash clears in crowd separation (`crowd.js`), added partial GPU buffer uploads for instanced crowds/VFX/river drops, removed per-frame synchronous HUD layout reflows and throttled minimap redraws to 30 Hz, distance-throttled off-focus cloth/garrison/ember animations, and tuned DoF/god-rays/streak shaders + hitch-free adaptive quality scaling.
+
+### Included from v2
 - **Interactive Training Grounds (`演武入門`)**: Accessible directly from the Title Screen and Pause Menu — a guided 6-step hands-on drill teaching movement, `J` light combo chains, `J → K` and `J → J → K` Charge Finishers, `L`/`Space` dodge & jump, and `I` Musou unleash before jumping into battle.
 - **Live In-Battle Move & Combo Branch Strip**: Displays `J` vs `K` clearly at rest and highlights the exact `[K]` Charge Finisher (`C2 Launcher`, `C3 Flurry`, `C4 Crowd Sweep`, `C5`, `C6`) live mid-combo across all modes.
 - **Open Web Arcade Leaderboard & Personal Best Celebration**: Reports single-battle K.O. scores via `window.OWA.score()` and celebrates beating a personal best with a native ink-brush gold banner on the result screen.

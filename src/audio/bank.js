@@ -140,8 +140,8 @@ function voice(oc, dst, o) {
   }
   const asp = env(oc, t, o.asp || [[0, 0], [0.01, 0]]);
   nz(oc, t, len).connect(asp);
-  const out = gain(oc, o.gain ?? 1), br = o.breath ?? 0.35;
-  const air = env(oc, t, o.amp.map(([u, v]) => [u, v * br * 2.5]));      // breath through the formants (noise is ≈ -8 dB vs saw)
+  const out = gain(oc, o.gain ?? 1), br = o.breath ?? 0.10;
+  const air = env(oc, t, o.amp.map(([u, v]) => [u, v * br * 1.1]));        // subtle natural air, never breathy/raspy
   nz(oc, t, len).connect(air);
   for (let j = 0; j < 4; j++) {
     const b = filt(oc, 'bandpass', 1000, VOW[o.vow[0][1]][j] * fk / BW[j]);
@@ -149,8 +149,8 @@ function voice(oc, dst, o) {
     const g = gain(oc, FG[j]);
     voiced.connect(b); asp.connect(b); air.connect(b); b.connect(g).connect(out);
   }
-  nz(oc, t, len).connect(filt(oc, 'bandpass', 3200, 0.6)).connect(env(oc, t, o.amp.map(([u, v]) => [u, v * br * 0.22]))).connect(out);   // rasp
-  voiced.connect(filt(oc, 'lowpass', 380)).connect(gain(oc, 0.35)).connect(out);   // chest / fundamental
+  nz(oc, t, len).connect(filt(oc, 'bandpass', 3200, 0.8)).connect(env(oc, t, o.amp.map(([u, v]) => [u, v * br * 0.08]))).connect(out);   // clean articulation
+  voiced.connect(filt(oc, 'lowpass', 380)).connect(gain(oc, 0.42)).connect(out);   // chest / fundamental
   if (o.fric) {
     const [ft, fd, fg, ff] = o.fric;
     nz(oc, t, len).connect(filt(oc, 'highpass', ff || 3800, 0.9))
@@ -374,116 +374,73 @@ export async function bakeVoice({ pitch = 1, fk = 1, growl = 0, gain = 1 } = {})
   return { kiai: Object.fromEntries(lines), hurt, hup, musouKiai };
 }
 
-/** Bake the bank into B progressively (combat sounds first, loops last): B.name = AudioBuffer | AudioBuffer[]. The hero
- *  voice (kiai, musouKiai, hurt, hup) is not in it: audio.js bakes the current officer's (bakeVoice). */
+/** Bake lightweight fallback SFX into B progressively (combat sounds first). Studio music, ambience & upgraded
+ *  ElevenLabs SFX overlay these asynchronously in audio.js — skipping the heavy 16 s breathing-hiss bed & sawtooth
+ *  music loops saves ~0.7 s of boot CPU and removes the synthetic crowd groans entirely. */
 export async function buildBank(B = {}) {
   const n = (k, f) => Promise.all(Array.from({ length: k }, f));
-  const vox = (spec, k) => bake(spec.amp.at(-1)[0] + 0.1, (oc, d) => voice(oc, d, { ...spec, k }));
-  // combat-critical first
-  const put = (keys, ps) => Promise.all(ps).then((v) => keys.forEach((k, i) => { B[k] = v[i]; }));
-  await put(['slash', 'thrust', 'spin', 'heavy', 'hit', 'hitHeavy', 'crunch', 'clank', 'crowd', 'mass', 'twang', 'twangHeavy'], [
-    n(6, () => bake(0.3, (oc, d) => whoosh(oc, d, { dur: rnd(0.2, 0.27), lo: rnd(420, 560), hi: rnd(2000, 2800), pk: rnd(0.4, 0.5), q: 1.3, tear: 0.45, whistle: rnd(0.15, 0.3) }))),
-    n(6, () => bake(0.2, (oc, d) => whoosh(oc, d, { dur: rnd(0.12, 0.16), lo: rnd(800, 1000), hi: rnd(3400, 4400), pk: 0.35, q: 1.1, tear: 0.8, whistle: rnd(0.2, 0.35) }))),
-    n(4, () => bake(0.5, (oc, d) => whoosh(oc, d, { dur: rnd(0.38, 0.46), lo: rnd(320, 420), hi: rnd(1700, 2200), pk: 0.5, q: 1.4, tear: 0.35, whistle: 0.25, pulses: 2 }))),
-    n(4, () => bake(0.5, (oc, d) => whoosh(oc, d, { dur: rnd(0.36, 0.44), lo: rnd(230, 290), hi: rnd(1400, 1800), pk: 0.5, q: 1.2, tear: 0.35, whistle: 0.15, sub: 0.9 }))),
-    n(14, (_, i) => bake(0.45, (oc, d) => impact(oc, d, { metal: i % 3 === 0 ? 1 : 0 }))),
-    n(5, () => bake(1.1, (oc, d) => impact(oc, d, { heavy: true, metal: Math.random() < 0.5 ? 1 : 0 }))),
-    n(8, () => bake(0.14, (oc, d) => crunch(oc, d))),
-    n(6, () => bake(0.4, (oc, d) => clank(oc, d, 0, rnd(650, 1500), 1, rnd(0.12, 0.3)))),
-    n(12, () => bake(1.5, (oc, d) => crowdVoice(oc, d, 0, rnd(130, 270), rnd(0.4, 1.3)))),
-    n(6, () => bake(0.3, (oc, d) => mass(oc, d), 2)),
-    n(4, () => bake(0.32, (oc, d) => twang(oc, d, false), 1, 0)), n(4, () => bake(0.32, (oc, d) => twang(oc, d, true), 1, 0)),
+  // combat-critical first (reduced counts since ElevenLabs MP3 SFX replace the primary banks right after boot)
+  const put = (keys, ps) => Promise.all(ps).then((v) => keys.forEach((k, i) => { if (!B[k]) B[k] = v[i]; }));
+  await put(['slash', 'thrust', 'spin', 'heavy', 'hit', 'hitHeavy', 'crunch', 'clank', 'mass', 'twang', 'twangHeavy'], [
+    n(3, () => bake(0.28, (oc, d) => whoosh(oc, d, { dur: rnd(0.2, 0.26), lo: rnd(420, 560), hi: rnd(2000, 2800), pk: rnd(0.4, 0.5), q: 1.3, tear: 0.4, whistle: rnd(0.15, 0.25) }))),
+    n(3, () => bake(0.18, (oc, d) => whoosh(oc, d, { dur: rnd(0.12, 0.16), lo: rnd(800, 1000), hi: rnd(3400, 4400), pk: 0.35, q: 1.1, tear: 0.7, whistle: rnd(0.2, 0.3) }))),
+    n(2, () => bake(0.46, (oc, d) => whoosh(oc, d, { dur: rnd(0.38, 0.44), lo: rnd(320, 420), hi: rnd(1700, 2200), pk: 0.5, q: 1.4, tear: 0.3, whistle: 0.2, pulses: 2 }))),
+    n(2, () => bake(0.46, (oc, d) => whoosh(oc, d, { dur: rnd(0.36, 0.42), lo: rnd(230, 290), hi: rnd(1400, 1800), pk: 0.5, q: 1.2, tear: 0.3, whistle: 0.12, sub: 0.9 }))),
+    n(6, (_, i) => bake(0.42, (oc, d) => impact(oc, d, { metal: i % 3 === 0 ? 1 : 0 }))),
+    n(3, () => bake(1.0, (oc, d) => impact(oc, d, { heavy: true, metal: Math.random() < 0.5 ? 1 : 0 }))),
+    n(6, () => bake(0.14, (oc, d) => crunch(oc, d))),
+    n(4, () => bake(0.38, (oc, d) => clank(oc, d, 0, rnd(650, 1500), 1, rnd(0.12, 0.28)))),
+    n(4, () => bake(0.28, (oc, d) => mass(oc, d), 2)),
+    n(2, () => bake(0.30, (oc, d) => twang(oc, d, false), 1, 0)), n(2, () => bake(0.30, (oc, d) => twang(oc, d, true), 1, 0)),
   ]);
-  const loops = bakeLoops(B);                                 // the loops only need crowd + clank: render them alongside the rest
   await put(['grunt', 'cry', 'officerCry', 'fall', 'blow', 'enemySwing', 'dodge'], [
-    n(8, () => bake(0.3, (oc, d) => grunt(oc, d))),
-    n(10, () => bake(0.8, (oc, d) => cry(oc, d))),
-    n(3, () => bake(0.8, (oc, d) => cry(oc, d, 0, rnd(95, 120)))),
-    n(5, (_, i) => bake(0.35, (oc, d) => fall(oc, d, i < 2))),
-    n(3, () => bake(0.6, (oc, d) => whoosh(oc, d, { dur: 0.5, lo: 180, hi: 900, pk: 0.18, q: 0.9, tear: 0.2, whistle: 0, sub: 0.7 }))),
-    n(3, () => bake(0.25, (oc, d) => whoosh(oc, d, { dur: 0.2, lo: 600, hi: 2000, pk: 0.45, q: 1.2, tear: 0.2, whistle: 0.05 }))),
-    n(3, () => bake(0.35, (oc, d) => {
-      whoosh(oc, d, { dur: 0.28, lo: 300, hi: 1300, pk: 0.4, q: 0.8, tear: 0.12, whistle: 0 });
-      for (const t of [0.01, 0.19]) nz(oc, t, 0.06).connect(filt(oc, 'bandpass', rnd(2500, 3800), 0.9)).connect(perc(oc, t, 0.002, 0.04, 0.5)).connect(d);
-      clank(oc, d, 0.03, rnd(3500, 4500), 0.12, 0.06);
+    n(5, () => bake(0.26, (oc, d) => grunt(oc, d))),
+    n(5, () => bake(0.65, (oc, d) => cry(oc, d))),
+    n(2, () => bake(0.7, (oc, d) => cry(oc, d, 0, rnd(95, 120)))),
+    n(4, (_, i) => bake(0.32, (oc, d) => fall(oc, d, i < 2))),
+    n(2, () => bake(0.55, (oc, d) => whoosh(oc, d, { dur: 0.48, lo: 180, hi: 900, pk: 0.18, q: 0.9, tear: 0.18, whistle: 0, sub: 0.7 }))),
+    n(2, () => bake(0.24, (oc, d) => whoosh(oc, d, { dur: 0.2, lo: 600, hi: 2000, pk: 0.45, q: 1.2, tear: 0.18, whistle: 0.05 }))),
+    n(2, () => bake(0.32, (oc, d) => {
+      whoosh(oc, d, { dur: 0.26, lo: 300, hi: 1300, pk: 0.4, q: 0.8, tear: 0.1, whistle: 0 });
+      for (const t of [0.01, 0.18]) nz(oc, t, 0.05).connect(filt(oc, 'bandpass', rnd(2500, 3800), 0.9)).connect(perc(oc, t, 0.002, 0.035, 0.45)).connect(d);
+      clank(oc, d, 0.03, rnd(3500, 4500), 0.1, 0.05);
     })),
   ]);
-  await put(['land'], [n(2, () => bake(0.4, (oc, d) => { fall(oc, d, true); }))]);
+  await put(['land'], [n(2, () => bake(0.35, (oc, d) => { fall(oc, d, true); }))]);
   // stingers
-  await put(['ready', 'flash', 'boom', 'screams', 'horn', 'roar'], [
-    bake(2.2, (oc, d) => {
-      bell(oc, d, 0, 1046, 0.6, 1.6);
-      [1568, 2093, 2637, 3136].forEach((f, i) => osc(oc, 'triangle', 0.05 + i * 0.06, 0.8, f).connect(perc(oc, 0.05 + i * 0.06, 0.002, 0.5, 0.25)).connect(d));
-      nz(oc, 0, 0.8).connect(filt(oc, 'highpass', 6000)).connect(perc(oc, 0, 0.01, 0.5, 0.2)).connect(d);
+  await put(['ready', 'flash', 'boom', 'horn'], [
+    bake(2.0, (oc, d) => {
+      bell(oc, d, 0, 1046, 0.6, 1.5);
+      [1568, 2093, 2637, 3136].forEach((f, i) => osc(oc, 'triangle', 0.05 + i * 0.06, 0.75, f).connect(perc(oc, 0.05 + i * 0.06, 0.002, 0.45, 0.25)).connect(d));
     }, 2),
-    bake(2.0, (oc, d) => {                                   // activation: bright crack, metallic shimmer, sub drop
-      nz(oc, 0, 0.6).connect(filt(oc, 'highpass', 1500)).connect(perc(oc, 0, 0.001, 0.35, 0.9)).connect(d);
-      shimmer(oc, d, 0, 14, 1200, 8000, 0.9, 1.3);
-      const s = osc(oc, 'sine', 0, 1.4); pts(s.frequency, 0, [[0, 78], [0.9, 30]], true);
-      s.connect(perc(oc, 0, 0.004, 1.0, 1)).connect(shaper(oc, 3)).connect(d);
-      whoosh(oc, d, { dur: 0.7, lo: 300, hi: 5000, pk: 0.15, q: 0.9, tear: 0.5, whistle: 0.2 });
+    bake(1.8, (oc, d) => {
+      nz(oc, 0, 0.5).connect(filt(oc, 'highpass', 1500)).connect(perc(oc, 0, 0.001, 0.3, 0.85)).connect(d);
+      shimmer(oc, d, 0, 12, 1200, 8000, 0.85, 1.1);
+      const s = osc(oc, 'sine', 0, 1.2); pts(s.frequency, 0, [[0, 78], [0.85, 30]], true);
+      s.connect(perc(oc, 0, 0.004, 0.9, 1)).connect(shaper(oc, 3)).connect(d);
+      whoosh(oc, d, { dur: 0.65, lo: 300, hi: 5000, pk: 0.15, q: 0.9, tear: 0.45, whistle: 0.18 });
     }, 2),
-    bake(3.4, (oc, d) => {                                   // finishing blast: crack + saturated sub + wide explosion wash
-      nz(oc, 0, 0.3).connect(filt(oc, 'highpass', 1200)).connect(perc(oc, 0, 0.0008, 0.15, 1.4)).connect(d);
-      nz(oc, 0, 0.5).connect(filt(oc, 'bandpass', 700, 0.7)).connect(perc(oc, 0, 0.002, 0.3, 1.2)).connect(shaper(oc, 2.5)).connect(d);
-      const s = osc(oc, 'sine', 0, 3); pts(s.frequency, 0, [[0, 66], [2.2, 22]], true);
-      s.connect(perc(oc, 0, 0.004, 2.2, 0.9)).connect(shaper(oc, 4)).connect(d);
+    bake(3.0, (oc, d) => {
+      nz(oc, 0, 0.3).connect(filt(oc, 'highpass', 1200)).connect(perc(oc, 0, 0.0008, 0.15, 1.3)).connect(d);
+      nz(oc, 0, 0.45).connect(filt(oc, 'bandpass', 700, 0.7)).connect(perc(oc, 0, 0.002, 0.28, 1.1)).connect(shaper(oc, 2.5)).connect(d);
+      const s = osc(oc, 'sine', 0, 2.6); pts(s.frequency, 0, [[0, 66], [2.0, 22]], true);
+      s.connect(perc(oc, 0, 0.004, 2.0, 0.9)).connect(shaper(oc, 4)).connect(d);
       for (const p of [-0.6, 0.6]) {
-        const lp = filt(oc, 'lowpass', 9000, 0.9); pts(lp.frequency, 0, [[0, 9000], [2.4, 160]], true);
-        nz(oc, 0, 3.2).connect(lp).connect(perc(oc, 0, 0.003, 1.8, 1.3)).connect(pan(oc, p)).connect(d);
+        const lp = filt(oc, 'lowpass', 9000, 0.9); pts(lp.frequency, 0, [[0, 9000], [2.2, 160]], true);
+        nz(oc, 0, 2.8).connect(lp).connect(perc(oc, 0, 0.003, 1.6, 1.2)).connect(pan(oc, p)).connect(d);
       }
-      shimmer(oc, d, 0.02, 18, 1800, 9000, 0.6, 1.6);
-      nz(oc, 0, 3.2, 0.2).connect(filt(oc, 'lowpass', 110)).connect(perc(oc, 0.05, 0.1, 2.6, 1.4)).connect(d);
-      grains(oc, d, 0.05, 1.2, 60, 3500, 0.35);
+      shimmer(oc, d, 0.02, 14, 1800, 9000, 0.55, 1.4);
+      grains(oc, d, 0.05, 1.0, 40, 3500, 0.3);
     }, 2),
-    bake(1.6, (oc, d) => {                                   // mass death chorus
-      for (let i = 0; i < 12; i++) { const p = pan(oc, rnd(-0.85, 0.85)); p.connect(d); cry(oc, p, rnd(0, 0.5), rnd(120, 230), rnd(0.4, 1)); }
-    }, 2),
-    bake(2.8, (oc, d) => {                                   // reinforcement war horn (D3 → A3)
-      const lp = filt(oc, 'lowpass', 700, 1.2); pts(lp.frequency, 0, [[0, 500], [0.3, 1300], [2.2, 900]]);
-      const vib = osc(oc, 'sine', 0, 2.8, 5.2);
-      for (const [f, t0] of [[146.8, 0], [147.6, 0], [220, 0.9]]) {
-        const o = osc(oc, 'sawtooth', t0, 2.8 - t0, f), vg = gain(oc, f * 0.006);
-        vib.connect(vg).connect(o.frequency); o.connect(env(oc, t0, [[0, 0], [0.25, 0.5], [1.7 - t0 * 0.5, 0.45], [2.5 - t0 * 0.4, 0]])).connect(lp);
+    bake(2.4, (oc, d) => {
+      const lp = filt(oc, 'lowpass', 700, 1.2); pts(lp.frequency, 0, [[0, 500], [0.3, 1300], [2.0, 900]]);
+      const vib = osc(oc, 'sine', 0, 2.4, 5.2);
+      for (const [f, t0] of [[146.8, 0], [147.6, 0], [220, 0.85]]) {
+        const o = osc(oc, 'sawtooth', t0, 2.4 - t0, f), vg = gain(oc, f * 0.006);
+        vib.connect(vg).connect(o.frequency); o.connect(env(oc, t0, [[0, 0], [0.22, 0.45], [1.5 - t0 * 0.4, 0.4], [2.2 - t0 * 0.4, 0]])).connect(lp);
       }
       lp.connect(d);
     }, 2),
-    bake(2.8, (oc, d) => {                                   // army roar swell
-      for (let i = 0; i < 18; i++) smp(oc, d, pick(B.crowd), rnd(0, 0.9), rnd(0.8, 1.05), rnd(0.4, 1), rnd(-0.9, 0.9));
-    }, 2),
   ]);
-  await loops;
   return B;
-}
-
-function bakeLoops(B) {
-  return Promise.all([
-    bakeLoop(8, 1.2, (oc, d) => {                            // 120 BPM war drums, 4 bars
-      const main = 'D..dD.d.D..dDdD.', rimP = '..k...k...k.k..k';
-      for (let bar = 0; bar < 2; bar++) for (let i = 0; i < 16; i++) {
-        const t = bar * 4 + i * 0.25, c = main[i];
-        if (c === 'D') { const p = pan(oc, i % 4 ? 0.15 : -0.1); p.connect(d); taiko(oc, p, t, 1); }
-        if (c === 'd') taiko(oc, d, t, 0.5, 1.15);
-        if (rimP[i] === 'k') rim(oc, d, t + (bar ? 0.01 : 0), 0.35);
-      }
-      taiko(oc, d, 0, 1.3, 0.6); taiko(oc, d, 4, 1.3, 0.6);  // odaiko downbeats
-    }),
-    bakeLoop(16, 2, (oc, d) => {                             // distant battle: army voices, clashes, wind, rumble, fire
-      const far = filt(oc, 'lowpass', 3400); far.connect(d);        // distance: dark; the runtime reverb send adds the space
-      for (let i = 0; i < 52; i++) smp(oc, far, pick(B.crowd), rnd(0, 16), rnd(0.85, 1.15), rnd(0.25, 1), rnd(-1, 1));
-      for (let i = 0; i < 34; i++) smp(oc, far, pick(B.clank), rnd(0, 16), rnd(0.6, 1.3), rnd(0.12, 0.4), rnd(-1, 1));
-      const xf = xfade(16, 2);
-      const wl = filt(oc, 'lowpass', 500, 0.8), wlfo = osc(oc, 'sine', 0, 18, 1 / 8), wg = gain(oc, 220);
-      wlfo.connect(wg).connect(wl.frequency);
-      nz(oc, 0, 18).connect(wl).connect(xf(oc)).connect(gain(oc, 0.5)).connect(d);
-      nz(oc, 0, 18, 0.25).connect(filt(oc, 'lowpass', 95)).connect(xf(oc)).connect(gain(oc, 0.45)).connect(d);
-      // high-band battle air: dense far blade clashes + a breathing hiss, so the top end never drops out between hits
-      for (let i = 0; i < 400; i++) { const t = rnd(0, 16); nz(oc, t, 0.014).connect(filt(oc, 'bandpass', rnd(3500, 9000), 2)).connect(perc(oc, t, 0.0005, rnd(0.004, 0.014), rnd(0.03, 0.11))).connect(pan(oc, rnd(-0.9, 0.9))).connect(d); }
-      const hl = filt(oc, 'highpass', 4200, 0.7), hlfo = osc(oc, 'sine', 0, 18, 1 / 4), hg = gain(oc, 0.09), hm = gain(oc, 0.04);
-      hlfo.connect(hm).connect(hg.gain);
-      nz(oc, 0, 18).connect(hl).connect(xf(oc)).connect(hg).connect(d);
-      for (let i = 0; i < 90; i++) { const t = rnd(0, 16); nz(oc, t, 0.01).connect(filt(oc, 'bandpass', rnd(2500, 5000), 1.2)).connect(perc(oc, t, 0.0005, rnd(0.003, 0.01), rnd(0.08, 0.25))).connect(pan(oc, rnd(-0.5, 0.5))).connect(d); }
-    }),
-    bakeLoop(16, 1, (oc, d) => riff(oc, d)),              // 2 × the drum loop length: both start together and stay locked
-  ]).then(([drums, bed, music]) => { B.drums = drums; B.bed = bed; B.music = music; });
 }

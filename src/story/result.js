@@ -14,13 +14,14 @@
 import { CHARS, paintPortrait } from '../chars/index.js';
 import { CHAPTERS, chapter } from './chapters.js';
 import { inkWipe, afterWipe, createNav, sfx } from '../ui/menu.js';
+import { speak, stopVoice, preloadVoices } from '../audio/voices.js';
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export function createResult(el, flow) {
-  let ctx = {}, raf = 0, gone = false, next = null;          // next: the chapter 繼續 opens the title on
+  let ctx = {}, raf = 0, epiT = 0, gone = false, next = null;          // next: the chapter 繼續 opens the title on
   // one exit per visit; pressed while this screen is still being uncovered it is queued (afterWipe), not dropped
-  const leave = (mid) => { if (!gone) { gone = true; afterWipe(() => inkWipe(mid)); } };
+  const leave = (mid) => { if (!gone) { gone = true; clearTimeout(epiT); stopVoice(); afterWipe(() => inkWipe(mid)); } };
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -93,9 +94,15 @@ export function createResult(el, flow) {
       };
       raf = requestAnimationFrame(tick);
       if (anyNewPb) setTimeout(() => { if (!el.hidden) sfx('stamp'); }, 900);
+      clearTimeout(epiT);
+      if (win && epi?.en?.length) {
+        const epiText = epi.en.join(' ');
+        preloadVoices([['narrator', epiText]]);
+        epiT = setTimeout(() => { if (!el.hidden && !gone) speak('narrator', epiText); }, 2150);
+      }
       setTimeout(() => { if (!el.hidden) el.querySelector('button')?.focus({ preventScroll: true }); }, 50);
       nav.start();
     },
-    exit() { cancelAnimationFrame(raf); nav.stop(); },
+    exit() { clearTimeout(epiT); stopVoice(); cancelAnimationFrame(raf); nav.stop(); },
   };
 }

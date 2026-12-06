@@ -165,7 +165,7 @@ export function createTutorial(hudRoot, doneRoot, game, flow) {
     if (!b || !modalOpen) return;
     const act = b.dataset.act;
     sfx('ok');
-    if (act === 'story') leaveTo(() => flow.go('loading', { mode: 'story', ch: 'hulao', char: 'zhaoyun' }));
+    if (act === 'story') leaveTo(() => flow.go('select', { mode: 'story', ch: 'hulao', map: 'hulao' }));
     else if (act === 'trial') leaveTo(() => flow.go('loading', { mode: 'trial', ch: 'slay', char: 'zhaoyun' }));
     else {
       freePractice = true;
