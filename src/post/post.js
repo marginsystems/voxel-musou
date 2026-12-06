@@ -83,15 +83,14 @@ const AtmosShader = /* glsl */`
 // as soft blocks as in the concept. Every tap spreads by its own CoC; taps behind the centre are clamped to the centre's
 // CoC so a sharp hero never smears onto the blurred background.
 const DofShader = /* glsl */`
-  uniform sampler2D tAtmos; uniform vec2 uTexel;
+  uniform sampler2D tAtmos; uniform vec2 uTexel; uniform float uDofStep;
   varying vec2 vUv;
   ${COC}
-  #define RAD_SCALE 0.85
   void main() {
     vec4 c0 = texture2D(tAtmos, vUv);
     float cSize = coc(c0.a);
-    vec3 col = c0.rgb; float tot = 1.0, fg = 0.0, radius = RAD_SCALE;
-    for (float ang = 0.0; radius < 12.0; ang += 2.39996323) {
+    vec3 col = c0.rgb; float tot = 1.0, fg = 0.0, radius = uDofStep;
+    for (float ang = 0.0; radius < 10.5; ang += 2.39996323) {
       vec2 dv = vec2(cos(ang), sin(ang)); dv /= max(abs(dv.x), abs(dv.y));   // square bokeh: soft voxel blocks
       vec4 s = texture2D(tAtmos, vUv + dv * uTexel * radius);
       float sSize = coc(s.a);
@@ -99,12 +98,12 @@ const DofShader = /* glsl */`
       float m = smoothstep(radius - 0.5, radius + 0.5, sSize);
       col += mix(col / tot, s.rgb, m); tot += 1.0;
       fg += s.a < c0.a - 0.5 ? m : 0.0;                                    // blurred foreground spilling over us
-      radius += RAD_SCALE / radius;
+      radius += uDofStep / radius;
     }
     gl_FragColor = vec4(col / tot, clamp(fg / tot * 4.0, 0.0, 1.0));
   }`;
 
-// God rays (half res): radial blur of the sunlit sky toward the sun's screen position. Only sky pixels near the sun
+// God rays (1/3 res, 24 jittered taps): radial blur of the sunlit sky toward the sun's screen position. Only sky pixels near the sun
 // feed it, so every silhouette in front of the low sun (towers, walls, ridges, soldiers) cuts a dark shaft into the
 // light. Skipped entirely while the sun is off screen.
 const RaysShader = /* glsl */`
@@ -117,12 +116,12 @@ const RaysShader = /* glsl */`
     return (0.35 + dot(s.rgb, vec3(0.3, 0.5, 0.2))) * exp(-r * 4.0);
   }
   void main() {
-    vec2 d = (uSunUv - vUv) * (uRayReach / 36.0);
+    vec2 d = (uSunUv - vUv) * (uRayReach / 24.0);
     float j = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.0, vec2(12.9898, 78.233))) * 43758.5453);
     vec2 uv = vUv + d * j;
-    float acc = 0.0, w = 1.0;
-    for (int i = 0; i < 36; i++) { acc += src(uv) * w; w *= uRayDecay; uv += d; }
-    gl_FragColor = vec4(vec3(acc / 36.0), 1.0);
+    float acc = 0.0, w = 1.0, dec = pow(uRayDecay, 1.5);
+    for (int i = 0; i < 24; i++) { acc += src(uv) * w; w *= dec; uv += d; }
+    gl_FragColor = vec4(vec3(acc / 24.0), 1.0);
   }`;
 
 const FinalShader = /* glsl */`
@@ -160,8 +159,8 @@ const FinalShader = /* glsl */`
     c = max(c, 0.0);
     // faint horizontal streaks: highlights smear sideways (tape / anamorphic feel), plus low row-to-row jitter
     vec3 st = vec3(0.0);
-    for (int i = 1; i <= 6; i++) {
-      float o = (float(i * i) + 1.0) * 2.0 / uRes.x, w = 1.0 / float(i);
+    for (int i = 1; i <= 4; i++) {
+      float o = (float(i * i) + 1.0) * 3.0 / uRes.x, w = 1.15 / float(i);
       st += (max(texture2D(tDof, vUv + vec2(o, 0.0)).rgb - 1.0, 0.0) + max(texture2D(tDof, vUv - vec2(o, 0.0)).rgb - 1.0, 0.0)) * w;
     }
     c += st * uStreak * vec3(1.0, 0.86, 0.7);
@@ -203,11 +202,13 @@ const mat = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShade
 const v3 = (a) => new THREE.Vector3(...a);
 
 export function createPost({ canvas, width, height }) {
+  const autoQ = !new URLSearchParams(location.search).has('hq');
+  const initSamples = !autoQ ? 4 : (width * height > 1600 * 900 ? 2 : 4);
   const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
-  const sceneRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) });
+  const sceneRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: initSamples, depthTexture: new THREE.DepthTexture(4, 4) });
   // nearest: the half-res DoF must not average a hero-plane distance with the background behind it
   const atmosRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   const dofRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -238,7 +239,7 @@ export function createPost({ canvas, width, height }) {
     uProjInv: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() },
     uSunDir: { value: SUN_DIR }, uCamPos: { value: new THREE.Vector3() },
   }));
-  const dof = new FullScreenQuad(mat(DofShader, { tAtmos: { value: atmosRT.texture }, uTexel: { value: new THREE.Vector2() }, ...dofU }));
+  const dof = new FullScreenQuad(mat(DofShader, { tAtmos: { value: atmosRT.texture }, uTexel: { value: new THREE.Vector2() }, uDofStep: { value: autoQ ? 1.05 : 0.9 }, ...dofU }));
   const rays = new FullScreenQuad(mat(RaysShader, { tAtmos: { value: atmosRT.texture }, uSunUv: { value: new THREE.Vector2() }, uAspect: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 } }));
   const sunNdc = new THREE.Vector3(), camFwd = new THREE.Vector3();
   const fin = new FullScreenQuad(mat(FinalShader, {
@@ -260,8 +261,9 @@ export function createPost({ canvas, width, height }) {
 
   function setSize(w, h) {
     renderer.setSize(w, h, false);
-    const hw = Math.round(w / 2), hh = Math.round(h / 2);
-    sceneRT.setSize(w, h); atmosRT.setSize(w, h); dofRT.setSize(hw, hh); raysRT.setSize(hw, hh);
+    const hw = Math.max(4, Math.round(w / 2)), hh = Math.max(4, Math.round(h / 2));
+    const rw = Math.max(4, Math.round(w / 3)), rh = Math.max(4, Math.round(h / 3));
+    sceneRT.setSize(w, h); atmosRT.setSize(w, h); dofRT.setSize(hw, hh); raysRT.setSize(rw, rh);
     rays.material.uniforms.uAspect.value.set(w / h, 1);
     bloom.setSize(hw, hh);
     fin.material.uniforms.uRes.value.set(w, h);
@@ -269,16 +271,20 @@ export function createPost({ canvas, width, height }) {
   }
   setSize(width, height);
 
-  // quality tier: sustained frames over budget (EMA > 20 ms for 2 s) step the scene MSAA 4× → 2× → off. Never steps
-  // back up (no oscillation). ?hq pins full quality (captures).
-  const autoQ = !new URLSearchParams(location.search).has('hq');
-  let lastT = 0, ema = 16.7, slow = 0;
+  // quality tier: smooth uniform-first scaling (zero FBO dispose hitches for tiers 1-2), only dropping MSAA at tier 3+
+  // if a low-end GPU stays over budget (> 20.5 ms EMA for ~0.8 s). ?hq pins full quality.
+  let lastT = 0, ema = 16.7, slow = 0, qTier = 0;
   function tier(now) {
     const dt = lastT ? now - lastT : 16.7; lastT = now;
-    if (!autoQ || dt > 250 || sceneRT.samples === 0) return;              // a long stall (tab hidden, compile) isn't load
-    ema += (dt - ema) * 0.05;
-    slow = ema > 20 ? slow + 1 : 0;
-    if (slow > 120) { sceneRT.samples = sceneRT.samples > 2 ? 2 : 0; sceneRT.dispose(); slow = 0; ema = 16.7; }
+    if (!autoQ || dt > 250 || qTier >= 4) return;                          // a long stall (tab hidden, compile) isn't load
+    ema += (dt - ema) * 0.08;
+    slow = ema > 20.5 ? slow + 1 : 0;
+    if (slow > 48) {
+      qTier++; slow = 0; ema = 16.7;
+      if (qTier === 1) dof.material.uniforms.uDofStep.value = 1.4;
+      else if (qTier === 2) dof.material.uniforms.uDofStep.value = 1.85;
+      else if (sceneRT.samples > 0) { sceneRT.samples = sceneRT.samples > 2 ? 2 : 0; sceneRT.dispose(); }
+    }
   }
 
   return {

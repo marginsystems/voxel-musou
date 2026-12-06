@@ -228,7 +228,9 @@ export function buildCastle(scene, { wallZ, gateX: GATE_X, x0: X0 }) {
   garrison.castShadow = false;
   scene.add(garrison);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  let gTick = 0;
   const pose = (t) => {
+    if (gTick++ % 3 !== 0 && t > 0) return;
     garrison.userData.spots.forEach((s, i) => {
       q.setFromEuler(e.set(Math.sin(t * 1.3 + s.ph) * 0.05, s.yaw + Math.sin(t * 0.4 + s.ph) * 0.25, 0));
       garrison.setMatrixAt(i, m.compose(p.set(s.x, s.y + Math.max(0, Math.sin(t * 2.1 + s.ph)) * 0.05, s.z), q, one));

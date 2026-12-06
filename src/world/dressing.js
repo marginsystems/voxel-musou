@@ -252,8 +252,9 @@ function fireSystem(scene, list) {
   hm.name = 'fire-halo'; pm.name = 'fire-pool';
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
   const SMOKE_LO = new THREE.Color(0x3a2e2a), SMOKE_HI = new THREE.Color(0x6e6470), GLOW = new THREE.Color(0.4, 0.14, 0.03);
-  return (t) => {
+  return (t, focus, tick = 0) => {
     uTime.value = t;
+    const fx = focus ? focus.x : 0, fz = focus ? focus.z : 0, odd = (tick & 1) === 1;
     for (let i = 0; i < cards.length; i++) {
       const f = cards[i], s = out(f.g) ? 0 : f.s;
       if (f.lick) {                                                              // a tongue tearing off and rising
@@ -270,7 +271,9 @@ function fireSystem(scene, list) {
     }
     cm.instanceMatrix.needsUpdate = true; cm.instanceColor.needsUpdate = true;
     for (let i = 0; i < embers.length; i++) {
-      const f = embers[i], k = frac(t * f.sp + f.ph), s = out(f.g) ? 0 : f.s;
+      const f = embers[i];
+      if (tick > 1 && odd && (f.x - fx) ** 2 + (f.z - fz) ** 2 > 70 * 70) continue;
+      const k = frac(t * f.sp + f.ph), s = out(f.g) ? 0 : f.s;
       p.set(f.x + f.ox * s + WIND.x * k * 10 * s + Math.sin(k * 19 + f.w) * 0.5, f.y + 0.8 + k * 13 * s, f.z + f.oz * s + WIND.z * k * 10 * s + Math.cos(k * 15 + f.w) * 0.5);
       const size = s && 0.08 * (1 - k * 0.6) * (Math.sin(t * 23 + f.w * 5) > -0.3 ? 1 : 0.25);
       fm.setMatrixAt(i, m.compose(p, q.identity(), sc.set(size, size, size)));
@@ -278,7 +281,9 @@ function fireSystem(scene, list) {
     }
     fm.instanceMatrix.needsUpdate = true; fm.instanceColor.needsUpdate = true;
     for (let j = 0; j < puffs.length; j++) {
-      const f = puffs[j], k = frac(t * f.sp + f.ph), s = out(f.g) ? 0 : f.s;
+      const f = puffs[j];
+      if (tick > 1 && odd && (f.x - fx) ** 2 + (f.z - fz) ** 2 > 75 * 75) continue;
+      const k = frac(t * f.sp + f.ph), s = out(f.g) ? 0 : f.s;
       const drift = k * k * 15 * s;
       p.set(f.x + f.ox * s + WIND.x * drift, f.y + 1.6 * s + k * 17 * s, f.z + f.oz * s + WIND.z * drift);
       const size = s * f.v * (0.7 + 3.6 * k) * Math.min(1, k / 0.06) * (1 - Math.max(0, (k - 0.78) / 0.22));
@@ -802,13 +807,21 @@ export function buildDressing(root, def, { army, castle = null, sites = [] } = {
   // world.fires contract (vfx embers): ground-level fires near the fight; position y = 0 (vfx adds ground())
   const emberSpots = embers.map(([x, z]) => ({ position: new THREE.Vector3(x, 0, z) }));
 
+  let tick = 0;
   return {
     fires: emberSpots, gates, set,
     update(t, focus) {
       FOCUS.value.copy(focus);
-      for (const c of cloths) animateCloth(c, t);
-      updateFire(t);
-      poseArmy(t);
+      const fx = focus.x, fz = focus.z, n = tick++;
+      for (let i = 0; i < cloths.length; i++) {
+        const c = cloths[i];
+        const d2 = (c.position.x - fx) ** 2 + (c.position.z - fz) ** 2;
+        if (n > 0 && d2 > 95 * 95) continue;
+        if (n > 0 && d2 > 48 * 48 && ((n + i) & 1)) continue;
+        animateCloth(c, t);
+      }
+      updateFire(t, focus, n);
+      if (n % 3 === 0) poseArmy(t);
       for (const d of dusts) d.position.x = d.userData.x + Math.sin(t * 0.05 * d.userData.sp + d.userData.ph) * 4 + WIND.x * 3.2 * Math.sin(t * 0.021 * d.userData.sp + d.userData.ph * 1.7);
     },
   };

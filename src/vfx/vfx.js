@@ -591,8 +591,12 @@ export function makePool(scene, n, mat, now, { castShadow = false, fade = false,
     // perf r5: live particles are packed from slot 0 (count = live). "Up to the last live slot" drew the whole ring once
     // it wrapped, dead slots included (C6: up to 1,400 debris clumps × 2 passes for ≈ 580 alive)
     mesh.count = j;
-    mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
-    if (fadeAttr) fadeAttr.needsUpdate = true;
+    mesh.visible = j > 0;
+    if (j > 0) {
+      mesh.instanceMatrix.clearUpdateRanges(); mesh.instanceMatrix.addUpdateRange(0, j * 16); mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.clearUpdateRanges(); mesh.instanceColor.addUpdateRange(0, j * 3); mesh.instanceColor.needsUpdate = true;
+      if (fadeAttr) { fadeAttr.clearUpdateRanges(); fadeAttr.addUpdateRange(0, j); fadeAttr.needsUpdate = true; }
+    }
   };
   return p;
 }
