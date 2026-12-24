@@ -11,43 +11,43 @@ const STEPS = [
     id: 'move',
     zh: '移動與視角',
     en: 'MOVE & LOOK',
-    keys: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <em>or Arrows</em> · <kbd>Q</kbd><kbd>E</kbd> <em>/ Mouse</em>',
-    desc: 'Run across the training yard to get a feel for movement. Click the field to steer the camera with your mouse, or use Q / E.',
+    keys: '<span class="kb"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <em>or Arrows</em> · <kbd>Q</kbd><kbd>E</kbd> <em>/ Mouse</em></span><span class="tp"><kbd>Left thumb</kbd> <em>move</em> · <kbd>Right thumb</kbd> <em>look</em></span>',
+    desc: 'Run across the training yard to get a feel for movement. <span class="kb">Click the field to steer the camera with your mouse, or use Q / E.</span><span class="tp">Hold the left side to run, drag the right side to look around.</span>',
   },
   {
     id: 'light',
     zh: '連續攻擊',
     en: 'LIGHT COMBO CHAIN',
-    keys: '<kbd>J</kbd> → <kbd>J</kbd> → <kbd>J</kbd> <em>or Left Click × 3</em>',
-    desc: 'J is your fast Light Attack. Tap it rhythmically to chain up to 6 strikes in a row.',
+    keys: '<kbd data-t="Light">J</kbd> → <kbd data-t="Light">J</kbd> → <kbd data-t="Light">J</kbd> <em class="kb">or Left Click × 3</em>',
+    desc: '<span class="kb">J</span><span class="tp">Light</span> is your fast attack. Tap it rhythmically to chain up to 6 strikes in a row.',
   },
   {
     id: 'charge2',
     zh: '蓄力連擊',
     en: 'CHARGE FINISHER (C2)',
-    keys: '<kbd>J</kbd> → <kbd>K</kbd> <em>or Left Click → Right Click</em>',
-    desc: 'K is your Heavy Charge Finisher. Tap J once, then press K mid-combo to launch enemies skyward!',
+    keys: '<kbd data-t="Light">J</kbd> → <kbd data-t="Charge">K</kbd> <em class="kb">or Left Click → Right Click</em>',
+    desc: '<span class="kb">K is your Heavy Charge Finisher. Tap J once, then press K</span><span class="tp">Charge is your heavy finisher. Tap Light once, then Charge</span> mid-combo to launch enemies skyward!',
   },
   {
     id: 'charge4',
     zh: '蓄力重擊',
     en: 'CROWD-CLEAR FINISHER (C3 / C4)',
-    keys: '<kbd>J</kbd> → <kbd>J</kbd> → <kbd>K</kbd> <em>or</em> <kbd>J</kbd>×3 → <kbd>K</kbd>',
-    desc: 'More J hits before K unlock heavier finishers! Chain 2 or 3 light strikes into K for a wide shockwave.',
+    keys: '<kbd data-t="Light">J</kbd> → <kbd data-t="Light">J</kbd> → <kbd data-t="Charge">K</kbd> <em>or</em> <kbd data-t="Light">J</kbd>×3 → <kbd data-t="Charge">K</kbd>',
+    desc: 'More <span class="kb">J hits before K</span><span class="tp">Light hits before Charge</span> unlock heavier finishers! Chain 2 or 3 light strikes into <span class="kb">K</span><span class="tp">Charge</span> for a wide shockwave.',
   },
   {
     id: 'evade',
     zh: '閃避與跳躍',
     en: 'DODGE & JUMP',
-    keys: '<kbd>L</kbd> / <kbd>Shift</kbd> <em>Dodge</em> · <kbd>Space</kbd> <em>Jump</em>',
+    keys: '<kbd data-t="Dodge">L</kbd> <span class="kb">/ <kbd>Shift</kbd> <em>Dodge</em></span> · <kbd data-t="Jump">Space</kbd> <em class="kb">Jump</em>',
     desc: 'Dodge-roll cancels attack recovery and slips through enemy blows. Jump lets you strike airborne foes.',
   },
   {
     id: 'musou',
     zh: '無雙亂舞',
     en: 'UNLEASH MUSOU',
-    keys: '<kbd>I</kbd> <em>when the gold gauge is full</em>',
-    desc: 'Your Musou gauge is charged! Walk up to the squad and press I to unleash an invincible Musou storm.',
+    keys: '<kbd data-t="Musou">I</kbd> <em>when the gold gauge is full</em>',
+    desc: 'Your Musou gauge is charged! Walk up to the squad and press <span class="kb">I</span><span class="tp">Musou</span> to unleash an invincible Musou storm.',
   },
 ];
 
@@ -59,19 +59,19 @@ export function createTutorial(hudRoot, doneRoot, game, flow) {
 
   doneRoot.innerHTML = `<div class="td-box">
     <div class="td-head"><i class="td-seal">演武</i><div><small>TRAINING COMPLETE</small><h2>演武完成</h2></div></div>
-    <p class="td-msg">You now know the full Musou rhythm: build chains with <kbd>J</kbd>, branch into heavy Charge Finishers with <kbd>K</kbd>, roll through danger with <kbd>L</kbd>, and clear armies with <kbd>I</kbd>.</p>
+    <p class="td-msg">You now know the full Musou rhythm: build chains with <kbd data-t="Light">J</kbd>, branch into heavy Charge Finishers with <kbd data-t="Charge">K</kbd>, roll through danger with <kbd data-t="Dodge">L</kbd>, and clear armies with <kbd data-t="Musou">I</kbd>.</p>
     <ul class="td-recap">
-      <li><kbd>J</kbd><b>Light Chain</b><span>Tap 1–6× for fast combos</span></li>
-      <li><kbd>J</kbd>+<kbd>K</kbd><b>Charge Finishers</b><span>C2 Launch · C3 Flurry · C4 Sweep</span></li>
-      <li><kbd>L</kbd>/<kbd>Space</kbd><b>Evade &amp; Air</b><span>I-frame dodge roll &amp; jump</span></li>
-      <li><kbd>I</kbd><b>Musou Storm</b><span>Spend 1 full gold bar</span></li>
+      <li><kbd data-t="Light">J</kbd><b>Light Chain</b><span>Tap 1–6× for fast combos</span></li>
+      <li><kbd data-t="Light">J</kbd>+<kbd data-t="Charge">K</kbd><b>Charge Finishers</b><span>C2 Launch · C3 Flurry · C4 Sweep</span></li>
+      <li><kbd data-t="Dodge">L</kbd>/<kbd data-t="Jump">Space</kbd><b>Evade &amp; Air</b><span>I-frame dodge roll &amp; jump</span></li>
+      <li><kbd data-t="Musou">I</kbd><b>Musou Storm</b><span>Spend 1 full gold bar</span></li>
     </ul>
     <div class="td-btns">
       <button data-act="story" class="prim">出陣<small>Story · Ch. I</small></button>
       <button data-act="trial">千人斬<small>1,000-KO Trial</small></button>
       <button data-act="stay" class="sub">繼續演武<small>Keep Practicing</small></button>
     </div>
-    <p class="td-foot"><kbd>←</kbd><kbd>→</kbd> Select · <kbd>Enter</kbd> Confirm · <kbd>Esc</kbd> Keep Practicing</p>
+    <p class="td-foot kb"><kbd>←</kbd><kbd>→</kbd> Select · <kbd>Enter</kbd> Confirm · <kbd>Esc</kbd> Keep Practicing</p>
   </div>`;
 
   let onMode = false;
@@ -89,6 +89,9 @@ export function createTutorial(hudRoot, doneRoot, game, flow) {
   let hintUntilF = -1;
   let didDodge = false, didJump = false;
 
+  // the key for a keyboard, the button's name for a finger (index.html shows one of the two)
+  const both = (key, btn) => `<span class="kb">${key}</span><span class="tp">${btn}</span>`;
+  const J = both('J', 'Light'), K = both('K', 'Charge');
   const setHint = (msg, dur = 160) => {
     hintText = msg;
     hintUntilF = game.frame + dur;
@@ -196,7 +199,7 @@ export function createTutorial(hudRoot, doneRoot, game, flow) {
     if (freePractice) {
       card.className = 'h-tut practice';
       card.innerHTML = `<div class="ht-top"><i class="ht-tag">演武完成</i><span class="ht-step">FREE PRACTICE</span></div>
-        <p class="ht-desc">Try every combo freely — press <kbd>Esc</kbd> anytime to pause, restart, or head into Story &amp; Trials.</p>`;
+        <p class="ht-desc">Try every combo freely — press <span class="kb"><kbd>Esc</kbd></span><span class="tp">the pause button</span> anytime to pause, restart, or head into Story &amp; Trials.</p>`;
       return;
     }
     const st = STEPS[stepIdx];
@@ -236,7 +239,7 @@ export function createTutorial(hudRoot, doneRoot, game, flow) {
       <p class="ht-desc">${st.desc}</p>
       ${statusHtml}
       ${hintHtml}
-      <div class="ht-skip"><kbd>Esc</kbd> Pause / Exit Training</div>`;
+      <div class="ht-skip kb"><kbd>Esc</kbd> Pause / Exit Training</div>`;
   }
 
   // ---- Event hooks
@@ -271,11 +274,11 @@ export function createTutorial(hudRoot, doneRoot, game, flow) {
       const cn = Number(cMatch[1]);
       if (st.id === 'charge2') {
         if (cn >= 2) completeCurrentStep();
-        else setHint('Neutral K fires C1! Tap J once first, then press K right after.');
+        else setHint(`Neutral ${K} fires C1! Tap ${J} once first, then press ${K} right after.`);
       } else if (st.id === 'charge4') {
         if (cn >= 3) completeCurrentStep();
-        else if (cn === 2) setHint('That was J → K (C2)! Tap J twice (or 3×), then press K.');
-        else setHint('Tap J two or three times first, then press K for a big finisher!');
+        else if (cn === 2) setHint(`That was ${J} → ${K} (C2)! Tap ${J} twice (or 3×), then press ${K}.`);
+        else setHint(`Tap ${J} two or three times first, then press ${K} for a big finisher!`);
       }
     }
   });

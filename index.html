@@ -8,6 +8,120 @@
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
+<!-- every module the game imports, named here so they load at once; an unlisted one still loads, only later -->
+<link rel="modulepreload" href="./src/main.js">
+<link rel="modulepreload" href="./vendor/three/three.module.js">
+<link rel="modulepreload" href="./src/core/rng.js">
+<link rel="modulepreload" href="./src/core/events.js">
+<link rel="modulepreload" href="./src/core/input.js">
+<link rel="modulepreload" href="./src/post/post.js">
+<link rel="modulepreload" href="./src/world/world.js">
+<link rel="modulepreload" href="./src/hero/hero.js">
+<link rel="modulepreload" href="./src/crowd/crowd.js">
+<link rel="modulepreload" href="./src/crowd/view.js">
+<link rel="modulepreload" href="./src/crowd/armies.js">
+<link rel="modulepreload" href="./src/combat/combat.js">
+<link rel="modulepreload" href="./src/actors/actors.js">
+<link rel="modulepreload" href="./src/actors/view.js">
+<link rel="modulepreload" href="./src/actors/pickups.js">
+<link rel="modulepreload" href="./src/camera/camera.js">
+<link rel="modulepreload" href="./src/vfx/vfx.js">
+<link rel="modulepreload" href="./src/ui/hud.js">
+<link rel="modulepreload" href="./src/audio/audio.js">
+<link rel="modulepreload" href="./src/audio/ctx.js">
+<link rel="modulepreload" href="./src/audio/voices.js">
+<link rel="modulepreload" href="./src/chars/index.js">
+<link rel="modulepreload" href="./src/world/map.js">
+<link rel="modulepreload" href="./src/world/maps/index.js">
+<link rel="modulepreload" href="./src/story/index.js">
+<link rel="modulepreload" href="./src/story/chapters.js">
+<link rel="modulepreload" href="./src/ui/title.js">
+<link rel="modulepreload" href="./src/ui/select.js">
+<link rel="modulepreload" href="./src/ui/loading.js">
+<link rel="modulepreload" href="./src/ui/menu.js">
+<link rel="modulepreload" href="./src/story/prologue.js">
+<link rel="modulepreload" href="./src/story/result.js">
+<link rel="modulepreload" href="./src/ui/tutorial.js">
+<link rel="modulepreload" href="./src/core/difficulty.js">
+<link rel="modulepreload" href="./src/core/progress.js">
+<link rel="modulepreload" href="./vendor/three/three.core.js">
+<link rel="modulepreload" href="./src/core/touch.js">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/Pass.js">
+<link rel="modulepreload" href="./src/world/sky.js">
+<link rel="modulepreload" href="./src/world/terrain.js">
+<link rel="modulepreload" href="./src/world/castle.js">
+<link rel="modulepreload" href="./src/world/river.js">
+<link rel="modulepreload" href="./src/world/dressing.js">
+<link rel="modulepreload" href="./src/hero/rig.js">
+<link rel="modulepreload" href="./src/hero/moveset.js">
+<link rel="modulepreload" href="./src/hero/combo.js">
+<link rel="modulepreload" href="./src/hero/locomotion.js">
+<link rel="modulepreload" href="./src/hero/anims/locomotion.js">
+<link rel="modulepreload" href="./src/core/voxel.js">
+<link rel="modulepreload" href="./src/chars/npc/index.js">
+<link rel="modulepreload" href="./src/camera/occlusion.js">
+<link rel="modulepreload" href="./src/ui/rem.js">
+<link rel="modulepreload" href="./src/audio/bank.js">
+<link rel="modulepreload" href="./src/chars/zhaoyun/kit.js">
+<link rel="modulepreload" href="./src/chars/huangzhong/kit.js">
+<link rel="modulepreload" href="./src/chars/zhangfei/kit.js">
+<link rel="modulepreload" href="./src/chars/zhangfei/model.js">
+<link rel="modulepreload" href="./src/chars/guanyu/kit.js">
+<link rel="modulepreload" href="./src/chars/guanyu/model.js">
+<link rel="modulepreload" href="./src/chars/liubei/kit.js">
+<link rel="modulepreload" href="./src/chars/liubei/model.js">
+<link rel="modulepreload" href="./src/chars/zhugeliang/kit.js">
+<link rel="modulepreload" href="./src/chars/zhugeliang/model.js">
+<link rel="modulepreload" href="./src/chars/lubu/kit.js">
+<link rel="modulepreload" href="./src/chars/lubu/model.js">
+<link rel="modulepreload" href="./src/world/maps/dingjun.js">
+<link rel="modulepreload" href="./src/world/maps/hulao.js">
+<link rel="modulepreload" href="./src/world/maps/changban.js">
+<link rel="modulepreload" href="./src/world/maps/chibi.js">
+<link rel="modulepreload" href="./src/story/hulao.js">
+<link rel="modulepreload" href="./src/story/changban.js">
+<link rel="modulepreload" href="./src/story/chibi.js">
+<link rel="modulepreload" href="./src/story/dingjun.js">
+<link rel="modulepreload" href="./src/story/trials.js">
+<link rel="modulepreload" href="./src/hero/model.js">
+<link rel="modulepreload" href="./src/ui/stage.js">
+<link rel="modulepreload" href="./vendor/three/addons/shaders/CopyShader.js">
+<link rel="modulepreload" href="./vendor/three/addons/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="./src/chars/npc/kit.js">
+<link rel="modulepreload" href="./src/chars/npc/sword.js">
+<link rel="modulepreload" href="./src/chars/npc/polearm.js">
+<link rel="modulepreload" href="./src/chars/npc/caocao.js">
+<link rel="modulepreload" href="./src/chars/npc/zhangliao.js">
+<link rel="modulepreload" href="./src/chars/npc/xiahouyuan.js">
+<link rel="modulepreload" href="./src/hero/moves.js">
+<link rel="modulepreload" href="./src/hero/anims/attacks.js">
+<link rel="modulepreload" href="./src/hero/secondary.js">
+<link rel="modulepreload" href="./src/musou/musou.js">
+<link rel="modulepreload" href="./src/musou/view.js">
+<link rel="modulepreload" href="./src/chars/huangzhong/moves.js">
+<link rel="modulepreload" href="./src/chars/huangzhong/anims.js">
+<link rel="modulepreload" href="./src/chars/huangzhong/model.js">
+<link rel="modulepreload" href="./src/chars/huangzhong/musou.js">
+<link rel="modulepreload" href="./src/chars/huangzhong/view.js">
+<link rel="modulepreload" href="./src/chars/defkit.js">
+<link rel="modulepreload" href="./src/chars/zhangfei/moves.js">
+<link rel="modulepreload" href="./src/chars/parts.js">
+<link rel="modulepreload" href="./src/chars/guanyu/moves.js">
+<link rel="modulepreload" href="./src/chars/liubei/moves.js">
+<link rel="modulepreload" href="./src/chars/liubei/view.js">
+<link rel="modulepreload" href="./src/chars/zhugeliang/fx.js">
+<link rel="modulepreload" href="./src/chars/zhugeliang/moves.js">
+<link rel="modulepreload" href="./src/chars/lubu/moves.js">
+<link rel="modulepreload" href="./src/hero/anims/author.js">
+<link rel="modulepreload" href="./src/musou/overlay.js">
+<link rel="modulepreload" href="./src/combat/projectiles.js">
+<link rel="modulepreload" href="./src/chars/huangzhong/aim.js">
+<link rel="modulepreload" href="./src/vfx/arrows.js">
+<link rel="modulepreload" href="./src/chars/huangzhong/fx.js">
+<link rel="modulepreload" href="./src/musou/scripted.js">
+<link rel="modulepreload" href="./src/chars/kitview.js">
+<link rel="modulepreload" href="./src/chars/loco.js">
 <style>
   html, body { margin: 0; height: 100%; background: #1a120d; overflow: hidden; }
   canvas#c { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
@@ -370,16 +484,6 @@
   @keyframes inkIn { from { clip-path: inset(0 100% 0 0); filter: blur(.8rem); opacity: .2; } 60% { filter: blur(0); opacity: 1; } to { clip-path: inset(-20% -10% -20% -5%); } }
   @keyframes sealIn { from { transform: scale(2.4) rotate(3deg); opacity: 0; } 60% { transform: scale(.92) rotate(-6deg); opacity: 1; } to { transform: rotate(-5deg); } }
 
-  /* first boot: press-any-key card where the menu will be */
-  .t-press { position: absolute; left: 1rem; top: 36rem; color: var(--paper); opacity: 0; pointer-events: none; transition: opacity .3s; white-space: nowrap; }
-  .t-press b { display: block; font: 700 4.4rem/1 var(--brush); letter-spacing: .7rem; color: #fff6e0;
-    text-shadow: 0 0 1.6rem rgba(255,190,80,.5), .2rem .3rem 0 rgba(0,0,0,.7); }
-  .t-press small { display: flex; align-items: center; gap: .6rem; margin-top: 1.4rem; font: 700 max(13px, 1.5rem)/1 var(--sans); letter-spacing: .32em;
-    text-transform: uppercase; color: #e6d7b8; }
-  .t-press::before { content: ""; position: absolute; left: -1rem; right: -3rem; top: 5.8rem; height: .14rem; background: linear-gradient(90deg, #f2c14e, transparent); }
-  #title.pre .t-press { opacity: 1; }
-  #title.pre .t-press b { animation: breathe 2.2s ease-in-out 1.2s infinite; }
-  @keyframes breathe { 50% { opacity: .55; } }
 
   .t-menu { display: flex; flex-direction: column; gap: .4rem; margin-top: 4rem; transition: opacity .3s; }
   #title .t-menu button { position: relative; isolation: isolate; display: block; padding: .7rem 0 1.3rem 4rem; color: #ddd0b4;
@@ -397,23 +501,24 @@
   .t-menu button.on::before { transform: rotate(45deg) scale(1); }
   .t-menu button.on .swash { clip-path: inset(0 0 0 0); }
   .t-menu .ui-stamp { left: 36rem; top: .2rem; }
-  /* the main menu carries five items: compact spacing so they clear the prompts strip cleanly */
-  .t-menu.t-main { margin-top: 2.6rem; gap: .1rem; }
+  /* the main menu carries six items: compact spacing so they clear the prompts strip cleanly */
+  .t-menu.t-main { display: grid; grid-template-columns: max-content max-content; justify-content: start; margin-top: 2.6rem; gap: .1rem 2rem; }
+  .t-main button:nth-child(-n+4) { grid-column: 1 / -1; }   /* the last two (Records, Controls) share a row */
   #title .t-main button { padding: .35rem 0 .85rem 4rem; }
   .t-main b { font-size: 3.6rem; }
   .t-main button::before { top: 1.7rem; }
   .t-main .swash { bottom: 2.1rem; }
+  .t-main button:nth-child(n+5) .swash { width: 13rem; }
   .t-badge { display: inline-block; margin-left: 1rem; padding: .24rem .55rem; vertical-align: .7rem;
     font: 700 max(10px, 1.05rem)/1 var(--sans); font-style: normal; letter-spacing: .14em; color: #1a120d;
     background: linear-gradient(#ffe7a3, #f2c14e 60%, #c98a22); border-radius: .22rem; text-shadow: none;
     box-shadow: 0 0 .8rem rgba(242,193,78,.45); }
   .t-badge[hidden] { display: none; }
   /* items slide in, staggered, when the menu shows: on wake, and on every entry as the ink uncovers the band */
-  #title.pre .t-menu button { opacity: 0; pointer-events: none; }
-  #title.in:not(.pre) .t-menu button { animation: menuIn .45s cubic-bezier(.2,0,.2,1) calc(.2s + var(--i) * .07s) backwards; }   /* --i: title.js */
+  #title.in .t-menu button { animation: menuIn .45s cubic-bezier(.2,0,.2,1) calc(.2s + var(--i) * .07s) backwards; }   /* --i: title.js */
   @keyframes menuIn { from { opacity: 0; translate: -3rem 0; } }
   #title:is(.ctl, .rec) :is(.t-menu, .t-logo) { opacity: .3; } .t-logo { transition: opacity .3s; }
-  #title .ui-foot { left: 55%; transition: opacity .4s; font-size: max(15px, 1.8rem); } #title.pre .ui-foot { opacity: 0; }
+  #title .ui-foot { left: 55%; transition: opacity .4s; font-size: max(15px, 1.8rem); }
   #title .ui-foot small { opacity: 1; color: #cfc1a2; font-size: max(13px, 1.2rem); }
 
   /* officer name tags, projected beside each head (title.js): red seal + vertical brush name + romanisation */
@@ -543,7 +648,6 @@
     .t-band { left: 4rem; }
     .t-logo h1 { font-size: 14rem; }
     .t-menu b { font-size: 3.6rem; }
-    .t-press { top: 30rem; }
     #title .t-veil { background:
       linear-gradient(90deg, rgba(9,6,4,.95) 0, rgba(9,6,4,.88) 22rem, rgba(9,6,4,.6) 40rem, rgba(9,6,4,0) 60rem),
       linear-gradient(0deg, rgba(8,5,4,.92) 0, rgba(8,5,4,.55) 9rem, transparent 18rem), linear-gradient(rgba(8,5,4,.55), transparent 11rem); }
@@ -1047,6 +1151,231 @@
   #audio-btn.muted i { background: var(--sealr); }
   body.in-battle #audio-btn:not(.muted) { opacity: 0; pointer-events: none; }
   body.in-battle #audio-btn.muted { top: auto; bottom: 1rem; right: 2.4%; opacity: .75; }
+
+  /* ---- touch (src/core/touch.js) and phones. All of it sits behind body.touch or an upright / low window: the picture on
+     a computer is unchanged. */
+  body:not(.touch) .tp, body.touch .kb { display: none !important; }
+  body.touch kbd[data-t] { font-size: 0 !important; }
+  body.touch kbd[data-t]::after { content: attr(data-t); font: 600 max(11px, 1.2rem)/1 var(--sans); letter-spacing: .02em; }
+  #touch { --lift: calc(20rem + 14px); position: fixed; inset: 0; z-index: 1; touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+  body.touch.in-battle #touch { opacity: 1; visibility: visible; transition: opacity .25s; }
+  .tc-stick { position: absolute; left: 20px; bottom: var(--lift); width: 112px; height: 112px; border-radius: 50%; pointer-events: none; opacity: .5;
+    background: radial-gradient(closest-side, rgba(12,8,6,.3) 60%, rgba(12,8,6,.55)); transition: translate .25s cubic-bezier(.3,1.3,.5,1), opacity .2s; }
+  .tc-stick.on { opacity: 1; transition: translate .09s ease-out, opacity .1s; }
+  .tc-stick i { position: absolute; inset: 31%; border-radius: 50%; background: rgba(244,234,216,.72); transition: translate .25s cubic-bezier(.3,1.5,.5,1); }
+  .tc-stick.on i { transition: none; }
+  .tc-btns { position: absolute; right: 12px; bottom: var(--lift); display: grid; grid-template: "m j d" auto ". c a" auto / 56px 56px 56px; gap: 8px; }
+  .tc-musou { grid-area: m; } .tc-jump { grid-area: j; } .tc-dodge { grid-area: d; } .tc-charge { grid-area: c; } .tc-attack { grid-area: a; }
+  #touch button { position: relative; isolation: isolate; height: 56px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; color: #f4ead8; background: rgba(12,8,6,.6);
+    font-family: var(--sans); text-shadow: 0 1px 2px rgba(0,0,0,.6); touch-action: none; transition: transform .22s cubic-bezier(.3,1.7,.5,1), opacity .3s; }
+  #touch button b { display: block; font: 700 24px/1 var(--brush); }
+  #touch button small { display: block; margin-top: 5px; font: 600 10.5px/1 var(--sans); }
+  /* the lit face under a pressed button, and under Musou while a gold bar is full: fades, never swaps */
+  #touch button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#c8362b, #8e1a14); opacity: 0; transition: opacity .22s; }
+  #touch .tc-attack::before { opacity: .55; }
+  #touch button.on { transform: scale(.93); }
+  #touch button.on::before { opacity: 1; transition: opacity .06s; }
+  #touch .tc-musou { opacity: .55; }
+  #touch .tc-musou::before { background: linear-gradient(#e9b640, #9a5a10); }
+  #hud:has(.mu.full) ~ #touch .tc-musou { opacity: 1; }
+  #hud:has(.mu.full) ~ #touch .tc-musou::before { opacity: 1; }
+  #touch .tc-pause { position: absolute; right: calc(2.4% + 21rem); top: 3.4rem; display: flex; align-items: center; justify-content: center; gap: 5px; width: 40px; height: 40px; }
+  .tc-pause i { width: 4px; height: 14px; border-radius: 1px; background: #f4ead8; }
+  /* the HUD beside it: clear of the arcade's own button (top left) and of the thumbs; the strip only speaks mid-combo */
+  body.touch #hud :is(.h-obj, .h-target, .h-intro, .h-dlg, .h-tut) { left: 46px; }
+  body.touch #hud .h-boss { right: calc(2.4% + 21rem + 52px); width: min(38rem, 40vw); }
+  body.touch #hud .h-moves:has(.hm-idle) { visibility: hidden; }
+  body.touch #hud .h-moves :is(.hm-chain, .hm-arr, .hm-or) { display: none; }
+  body.touch #hud .h-copy { top: 26rem; }
+  body.touch #hud .h-dlg small { font-size: max(12px, 1.6rem); }
+  body.touch.in-battle #audio-btn { opacity: 0; pointer-events: none; }
+  body.touch :is(#audio-btn kbd, .ui-foot, #menu .hint) { display: none; }
+  body.touch #prologue { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  body.touch #prologue .pl-skip { left: 0; right: 0; justify-content: center; gap: 28px; white-space: nowrap; }
+  body.touch #prologue .pl-skip svg { width: 18px; height: 18px; margin-right: 7px; }
+  body.touch .s-act { bottom: 14px; }
+  /* Back, where the key legend is on a computer */
+  .ui-back { display: none; }
+  /* beside the sound button, clear of every list and card */
+  body.touch #title .ui-back { display: block; opacity: 0; visibility: hidden; transition: opacity .22s, visibility 0s .22s; position: absolute; z-index: 3; right: calc(2.6rem + 90px); top: max(4px, calc(2rem - 5px)); height: 38px; padding: 0 14px;
+    border-radius: 6px; background: rgba(40,26,18,.92); font: 700 17px/38px var(--brush); }
+  body.touch #title .ui-back.on { opacity: 1; visibility: visible; transition: opacity .22s; }
+  .ui-back small { margin-left: 8px; font: 600 13px/1 var(--sans); color: #dccdb0; }
+
+  @media (max-aspect-ratio: 1/1) {
+    html { font-size: calc(100vw / 52); }
+    #hud .h-map, #hud .h-map canvas { width: 15rem; }
+    #hud .h-map canvas { height: 15rem; }
+    #touch .tc-pause { right: 2.4%; top: 21rem; }
+    #hud .h-obj { right: 21rem; white-space: normal; padding-right: 1rem; line-height: 1.35; }
+    #hud .h-obj small { margin-left: 0; line-height: 1.35; }
+    #hud .h-target { top: 11rem; width: 24rem; }
+    #hud .h-boss, body.touch #hud .h-boss { left: 2.6rem; right: auto; top: 21.4rem; width: 38rem; }
+    #hud .h-def { top: 29rem; }
+    #hud .h-intro, body.touch #hud .h-intro { left: 0; top: 22rem; }
+    #hud .h-dlg, body.touch #hud .h-dlg { left: 0; right: 0; top: 31rem; padding-right: 2rem; }
+    #hud .h-dlg p, #hud .h-dlg small { white-space: normal; }
+    #hud .h-dlg small { font-size: max(13px, 1.6rem); line-height: 1.3; }
+    #hud .h-band, #hud .h-band.lo { left: 0; right: 0; }
+    #hud .h-band.big p { font-size: 4rem; letter-spacing: .3rem; }
+    #hud .h-mile { right: 4%; top: 28rem; }
+    #hud .hp { left: 15.5rem; right: 34%; }
+    #hud .mu { left: 15.2rem; width: 19rem; }
+    #hud .mu span { display: none; }
+    #hud .h-tut, #hud .h-tut.practice, body.touch #hud .h-tut { left: 2rem; right: 2rem; top: 28rem; width: auto; }
+
+    .t-band { left: 3rem; right: 3rem; top: 8rem; }
+    #title .t-veil { background: linear-gradient(rgba(9,6,4,.82) 0, rgba(9,6,4,.72) 60%, rgba(9,6,4,.5)); }
+    :is(.t-dpanel, .t-cpanel) { flex-direction: column; gap: 2.4rem; }
+    :is(.t-dcard, .t-ccard) { width: 44rem; }
+    :is(.t-ctl, .t-rec) { left: 3rem; right: 3rem; max-width: none; padding: 2rem; }
+    /* officer select: who he is above, the officers in two columns, his numbers below, one wide button */
+    .s-head { left: 46px; right: 104px; top: 12px; flex-wrap: wrap; gap: 5px 10px; }
+    .s-head h2 { font-size: 26px; letter-spacing: 1px; }
+    .s-head > small { font-size: 13px; letter-spacing: .04em; }
+    .s-mode { position: absolute; left: -34px; top: 60px; margin: 0; padding: 6px 22px 6px 10px; font-size: 13px; white-space: nowrap; }
+    .s-mode small { font-size: 12px; letter-spacing: 0; }
+    .s-roster { left: 12px; right: 12px; top: 108px; width: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .s-fac, .s-bio, .s-line, #select .s-card::before { display: none; }
+    #select .s-card, #select .s-card.on, #select .s-card:hover:not(.on) { transform: none; }
+    .s-info { left: 0; right: 0; top: auto; bottom: 70px; width: auto; max-height: none; padding: 44px 14px 10px; background: linear-gradient(transparent, rgba(9,6,4,.82) 34%); }
+    .s-name h1 { font-size: 46px; }
+    .s-musou { margin-top: 14px; }
+    .s-rec { left: 12px; right: auto; top: 310px; max-width: none; }
+    .s-act { left: 12px; right: 12px; flex-direction: row; align-items: stretch; gap: 10px; }
+    #select .s-go { flex: 1; text-align: center; }
+    /* the result: the table takes the width, the rank its own row */
+    #result { overflow-y: auto; align-items: safe center; padding-bottom: 0; }
+    #result .rs { margin-left: 14px; width: calc(100vw - 28px); }
+    #result#result small { font-size: max(11px, 1.4rem); letter-spacing: .06em; }
+    #result .rs-body { flex-wrap: wrap; gap: 14px; }
+    #result .rs-stats { min-width: 0; width: 100%; }
+    #result .rs-stats :is(th, td) { padding: .7rem 1rem .7rem 1.4rem; }
+    #result .rs-stats td, #result .rs-stats td.rs-new { min-width: 0; }
+    #result .rs-rank { flex-direction: row; margin: 0; gap: 14px; transform: none; }
+    #result .rs-rank b { width: 9rem; height: 9rem; font-size: 7rem; transform: rotate(-8deg); }
+    #menu { padding: 12rem 0 0 5rem; justify-content: flex-start; }
+    #menu table { left: 3rem; right: 3rem; top: auto; bottom: 3rem; transform: none; }
+  }
+  /* a phone on its side: the chapter and difficulty cards use the free half beside the logo */
+  @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+    .t-cpanel, .t-dpanel { gap: 4rem; }
+    :is(.t-dcard, .t-ccard) { width: 58rem; margin-top: -23rem; }
+    #hud .h-dlg small { white-space: normal; max-width: 74rem; line-height: 1.25; }
+    .s-head { left: 46px; }
+    .s-head > small { letter-spacing: .04em; }
+    .s-mode small, .s-rec small { font-size: 12px; letter-spacing: 0; }
+    .s-rec { top: 42px; max-width: 290px; }
+    .s-info { top: 90px; max-height: calc(100% - 96px); }
+    .s-bio { display: none; }
+    #prologue .pl-en { font-size: 13px; line-height: 1.3; max-width: 60vw; }
+    #result { padding-bottom: 0; }
+    #result .rs { margin-left: 46px; width: min(660px, 86vw); gap: 6px; }
+    #result .rs-head h2 { margin: 0; font-size: 34px; }
+    #result .rs-pb { max-width: 420px; box-sizing: border-box; padding: 5px 10px; }
+    #result .rs-epi { max-width: none; }
+    #result .rs-stats :is(th, td) { padding-block: 4px; }
+    #result .rs-badge { width: 44px; height: 44px; }
+    #result .rs-badge canvas { left: 4px; width: 36px; height: 36px; }
+    #result#result small { font-size: 11px; letter-spacing: .05em; }
+    #result .rs-epi p { margin-bottom: 3px; font-size: 13px; line-height: 1.25; }
+    #result#result .rs-epi small { line-height: 1.25; }
+    #hud .h-tut, #hud .h-tut.practice { width: 48vw; padding: 1rem 1.6rem .8rem; }
+    #hud .ht-desc { font-size: 12px; line-height: 1.3; }
+    #hud .ht-prog { margin-top: .5rem; }
+  }
+  /* the small box a phone gives a game before full screen: one line of text per thing */
+  @media (max-height: 300px) {
+    .t-band { left: 44px; top: 5px; bottom: 0; }
+    .t-seal, .t-badge, :is(.t-dcard, .t-ccard), .t-ctl p, .t-tag { display: none; }
+    .t-logo { display: flex; align-items: center; gap: 8px; }
+    body.touch #title .ui-back { height: 30px; line-height: 30px; }
+    .t-logo h1 { margin: 0; font-size: 28px; letter-spacing: 0; }
+    .t-en { margin: 0; font-size: 12px; letter-spacing: .2em; }
+    .t-en::after { display: none; }
+    .t-menu, .t-menu.t-main, :is(.t-dpanel, .t-cpanel) { margin-top: 4px; gap: 0 18px; }
+    #title .t-menu button, #title .t-main button { padding: 2px 0 3px 14px; min-height: 28px; }
+    #title .t-menu button b { font-size: 15px; }
+    #title .t-menu button small { margin-top: 2px; font-size: 11px; letter-spacing: 0; }
+    #title .t-menu button::before { left: 0; top: 6px; width: 6px; height: 6px; }
+    .t-menu .swash { left: 12px; bottom: 13px; height: 6px; }
+    :is(.t-ctl, .t-rec) { left: 44px; right: 8px; padding: 6px 12px; top: 46px; transform: translateX(3rem); }
+    #title.ctl .t-ctl, #title.rec .t-rec { transform: none; }
+    :is(.t-ctl, .t-rec) h2 { display: none; }
+    .t-ctl tbody { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+    .t-ctl tr { display: block; padding: 1px 0; }
+    .t-ctl tr + tr { border: 0; }
+    .t-ctl :is(th, td) { display: block; padding: 0; font-size: 11px; line-height: 1.2; }
+    .t-ctl th small { margin-left: 5px; font-size: 11px; letter-spacing: 0; }
+    .t-ctl kbd { padding: 0 3px; }
+    #touch { --lift: 8px; }
+    .tc-stick { left: 14px; bottom: 58px; width: 80px; height: 80px; }
+    .tc-btns { right: 8px; grid-template: "m j d" auto ". c a" auto / 46px 46px 46px; gap: 6px; }
+    #touch .tc-btns button { height: 44px; }
+    #touch .tc-btns button b { font-size: 18px; }
+    #touch .tc-btns button small { margin-top: 3px; font-size: 10px; }
+    #hud .hp, #hud .mu { right: auto; width: 24%; }
+    #hud .mu span, #hud .h-obj b, #hud .h-obj i, #hud .h-dlg p, #hud .h-intro .keys { display: none; }
+    #hud .h-obj { right: 122px; white-space: normal; padding: 3px 6px; }
+    #hud .h-obj :is(small, .go) { margin-left: 0; font-size: 12px; line-height: 1.25; letter-spacing: 0; }
+    #hud .h-dlg { top: 44px; right: 122px; }
+    #hud .h-tut, #hud .h-tut.practice, body.touch #hud .h-tut { top: 5px; width: 200px; }
+    #hud :is(.ht-desc, .ht-skip) { display: none; }
+    #menu { padding-left: 48px; }
+    #menu table { display: none; }
+    .s-head { top: 7px; gap: 8px; }
+    .s-head h2 { font-size: 18px; letter-spacing: 0; }
+    .s-head > small { font-size: 12px; letter-spacing: 0; }
+    .s-mode, .s-fac, .s-line, .s-stats, .s-musou, .s-wpn, .s-name div, #select .s-card > i { display: none; }
+    .s-roster { left: 14px; top: 42px; width: 112px; gap: 2px; }
+    #select .s-card { height: 24px; padding: 0 6px; grid-template-columns: 20px 1fr; column-gap: 7px; }
+    #select .s-card, #select .s-card.on, #select .s-card:hover:not(.on) { transform: none; }
+    .s-card canvas { width: 20px; height: 20px; }
+    .s-card b { display: none; }
+    .s-card small { grid-row: 1 / 3; align-self: center; padding: 0; font-size: 12px; letter-spacing: 0; }
+    #select .s-card.on::before { left: -11px; border-width: 4px; border-left-width: 6px; }
+    .s-info { left: 142px; top: 44px; width: 104px; max-height: none; }
+    .s-name h1 { font-size: 27px; letter-spacing: 0; }
+    .s-en { margin: 4px 0 0; font-size: 12px; letter-spacing: 0; }
+    .s-epi { margin: 8px 0 0; }
+    .s-epi b { font-size: 13px; letter-spacing: 0; }
+    .s-epi small { display: block; margin: 3px 0 0; font-size: 12px; line-height: 1.2; letter-spacing: 0; }
+    .s-rec { left: 142px; top: 98px; max-width: 118px; padding: 4px 8px; }
+    .s-rec:not(.lock), .s-rec :is(span, b), #select:has(.s-rec.lock) .s-epi { display: none; }
+    .s-act { right: 8px; gap: 8px; }
+    body.touch .s-act { bottom: 8px; }
+    .s-act b, #select .s-go b { font-size: 17px; letter-spacing: 0; }
+    .s-act small { margin-left: 6px; font-size: 12px; letter-spacing: 0; }
+    #select .s-go { padding: 8px 18px; }
+    #select .s-back { padding: 6px 10px; }
+    #prologue .pl-card { bottom: 40vh; }
+    #prologue .pl-en { font-size: 12px; line-height: 1.25; max-width: 62vw; bottom: 30px; }
+    #prologue .pl-pips { display: none; }
+    #prologue .pl-skip { font-size: 13px; }
+    #prologue .pl-skip small { font-size: 12px; letter-spacing: 0; }
+    #result .rs { gap: 5px; }
+    #result :is(.rs-badge, .rs-epi, .rs-head > div > small) { display: none; }
+    #result .rs-head h2 { display: inline-block; margin: 0 12px 0 0; font-size: 26px; letter-spacing: 2px; }
+    #result .rs-head em { font-size: 11px; letter-spacing: .2em; }
+    #result .rs-dif { margin-left: 10px; padding: 3px 6px; font-size: 12px; }
+    #result .rs-stats { min-width: 178px; }
+    #result .rs-stats :is(th, td) { padding: 2px 8px; font-size: 12px; }
+    #result .rs-stats td { min-width: 34px; font-size: 16px; }
+    #result :is(.rs-new, .rs-rank em) { display: none !important; }
+    #result .rs-stats tr:has(.rs-new b) td { color: #f2c14e; }   /* a new record: gold, there is no room for the old one */
+    #result .rs-body { gap: 14px; }
+    #result .rs-rank { margin-top: 4px; }
+    #result .rs-rank span { font-size: 12px; }
+    #result .rs-rank b { width: 48px; height: 48px; font-size: 36px; }
+    #result .rs-unlocks { gap: 2px; }
+    #result .rs-unlock { font-size: 0; }
+    #result#result .rs-unlock small { margin: 0; font-size: 12px; line-height: 1.2; }
+    #result .rs-pb { display: none; }
+    #result .rs-btns button { padding: 7px 16px; font-size: 16px; letter-spacing: 1px; }
+    #menu .t { font-size: 34px; }
+    #touch .tc-pause { right: calc(2.4% + 21rem); top: 10px; width: 34px; height: 34px; }
+  }
 
   /* reduced motion: every CSS animation / transition lands at once; the ink-wait ring stands still, the prologue doesn't lift */
   @media (prefers-reduced-motion: reduce) {

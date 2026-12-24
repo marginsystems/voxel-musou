@@ -186,8 +186,8 @@ export function createSelect(el, flow) {
     }
     a.needsUpdate = true;
     // camera: in front of him (toward -Z, looking up the field into the sun), aim shifted to screen-left so he stands
-    // at x ≈ 68 %; DoF focus on his chest
-    const aspect = camera.aspect, side = F.screenX * F.dist * Math.tan(S.fov * Math.PI / 360) * aspect;
+    // at x ≈ 68 % (in the middle on an upright screen, where the text is above and below him); DoF focus on his chest
+    const aspect = camera.aspect, side = (!ka && aspect < 1 ? 0 : F.screenX) * F.dist * Math.tan(S.fov * Math.PI / 360) * aspect;
     camera.fov = S.fov; camera.updateProjectionMatrix();
     camera.position.set(p.x + side * 0.3, p.y + F.eye, p.z - F.dist);
     tmp.set(p.x + side, p.y + F.aim, p.z);

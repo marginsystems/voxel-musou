@@ -1,0 +1,40 @@
+name: Ship to Open Web Arcade
+
+# Started by hand, on main: gathers the files the game needs, checks them against the arcade's rules and ships them.
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        description: Name of this version
+        default: owa
+
+permissions:
+  contents: read
+
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Gather the site
+        run: |
+          mkdir site
+          cp -r index.html src assets vendor site/
+          cp LICENSE site/LICENSE.txt
+          du -sh site
+      - name: Check
+        run: |
+          curl -fsSLO https://openwebarcade.com/cli/openwebarcade.mjs
+          # the ship step runs this next to the release key: only the reviewed version may run (new version: new sum here)
+          echo "807314465dab69f92b1a719919bffe4f9824e4f7ae4d37f826bf588c1efd7917  openwebarcade.mjs" | sha256sum -c
+          node openwebarcade.mjs check site
+          grep -q 'OWA.score' site/src/main.js || { echo 'score call missing'; exit 1; }
+      - name: Ship
+        if: github.ref == 'refs/heads/main'
+        env:
+          OWA_RELEASE_KEY: ${{ secrets.OWA_RELEASE_KEY }}
+          LABEL: ${{ inputs.label }}
+        run: node openwebarcade.mjs ship site --game voxel-musou --label "${LABEL}-${GITHUB_SHA::7}" --wait

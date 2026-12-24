@@ -42,6 +42,7 @@ This fork (`marginsystems/voxel-musou`) powers the live build hosted on [Open We
 ### Included from v2
 - **Interactive Training Grounds (`演武入門`)**: Accessible directly from the Title Screen and Pause Menu — a guided 6-step hands-on drill teaching movement, `J` light combo chains, `J → K` and `J → J → K` Charge Finishers, `L`/`Space` dodge & jump, and `I` Musou unleash before jumping into battle.
 - **Live In-Battle Move & Combo Branch Strip**: Displays `J` vs `K` clearly at rest and highlights the exact `[K]` Charge Finisher (`C2 Launcher`, `C3 Flurry`, `C4 Crowd Sweep`, `C5`, `C6`) live mid-combo across all modes.
+- **Touch controls, upright phones and a one-press start**: "Fight now" on the title goes straight into the furthest open chapter; on a touch screen the hints name the buttons instead of the keys.
 - **Open Web Arcade Leaderboard & Personal Best Celebration**: Reports single-battle K.O. scores via `window.OWA.score()` and celebrates beating a personal best with a native ink-brush gold banner on the result screen.
 
 ---
@@ -178,7 +179,9 @@ Then open [localhost:8000](http://localhost:8000). Requires a WebGL2 browser; a 
 
 ## Controls
 
-Keyboard and mouse, or a gamepad.
+Keyboard and mouse, a gamepad, or touch.
+
+On a phone or tablet, hold the left side to run and drag the right side to look around. The buttons on the right are Light, Charge, Dodge, Jump and Musou (it lights up once a gold bar is full); a short tap on the right side is a light attack too. Pause is at the top. Upright and sideways both work.
 
 | Action | Keys | Gamepad |
 | --- | --- | --- |

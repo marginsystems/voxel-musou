@@ -21,6 +21,7 @@ import { ACTOR } from '../actors/actors.js';
 import { NPCS } from '../chars/npc/index.js';
 import { ground, zoneAt, GATES, MAP, TERRAIN as G, ROUTE, WATER, walkIn, openWater, waterPoint } from '../world/map.js';
 import { CHARS, paintPortrait } from '../chars/index.js';
+import { rems } from './rem.js';
 import { speak, stopVoice, voiceDuration } from '../audio/voices.js';
 
 // render-only seam: crowd view skips its 3D officer ▼ where the floating tags below take over
@@ -157,9 +158,9 @@ export function createHud(root, game, camera) {
     text($('.h-intro .sub'), ch.motto); text($('.h-player .name'), ch.name.zh);
     $('.h-copy').innerHTML = ch.lines.copy.join('<br>');
     // keys row from the kit: an aim mode (kit.moves.aim, 黃忠) puts hold-K aim first, before the charge
-    $('.h-intro .keys').innerHTML = `<kbd>WASD</kbd> 移動 move · <kbd>J</kbd> 輕擊 light combo (tap 1–6×) · ${ch.kit.moves.aim
-      ? '<kbd>K</kbd> 長按瞄準 hold aim / mid-combo charge' : '<kbd>K</kbd> 蓄力 charge finisher (press mid-combo)'}<br>
-      <kbd>Space</kbd> 跳躍 jump · <kbd>L</kbd> 閃避 dodge · <kbd>I</kbd> 無雙 musou · <kbd>R</kbd> 鎖定 recenter · <kbd>M</kbd> 靜音 mute · <kbd>H</kbd> 說明`;
+    $('.h-intro .keys').innerHTML = `<kbd data-t="Left thumb">WASD</kbd> 移動 move · <kbd data-t="Light">J</kbd> 輕擊 light combo (tap 1–6×) · ${ch.kit.moves.aim
+      ? '<kbd data-t="Charge">K</kbd> 長按瞄準 hold aim / mid-combo charge' : '<kbd data-t="Charge">K</kbd> 蓄力 charge finisher (press mid-combo)'}<br>
+      <kbd data-t="Jump">Space</kbd> 跳躍 jump · <kbd data-t="Dodge">L</kbd> 閃避 dodge · <kbd data-t="Musou">I</kbd> 無雙 musou<span class="kb"> · <kbd>R</kbd> 鎖定 recenter · <kbd>M</kbd> 靜音 mute · <kbd>H</kbd> 說明</span>`;
     paintPortrait($('.h-player canvas'), ch);
     for (const g of chainG) g.f = -99;
     for (const o of offs) o.lag = 1;
@@ -280,7 +281,7 @@ export function createHud(root, game, camera) {
       // measure dialogue box BEFORE any style mutations this frame (prevents forced synchronous layout reflow)
       if (dlgDirty && S.dlg) {
         dlgDirty = false;
-        const r = H / 72;
+        const r = rems();
         dlgRight = Math.min(W * 0.72, 2.6 * r + Math.max(24, (S.dlg.en?.length || 20) * 0.85 + 10) * r);
         dlgBot = 9.6 * r + 9.2 * r;
       }
@@ -309,9 +310,9 @@ export function createHud(root, game, camera) {
         if (flashOn) {
           movesEl.innerHTML = `<span class="hm-flash">★ ${S.flashMove}<em>蓄力終結技</em></span>`;
         } else if (branch) {
-          movesEl.innerHTML = `<span class="hm-chain">${branch[0]}</span><span class="hm-arr">→</span><span class="hm-cue"><kbd>K</kbd> ${branch[1]}</span><span class="hm-or">or <kbd>J</kbd> continue</span>`;
+          movesEl.innerHTML = `<span class="hm-chain">${branch[0]}</span><span class="hm-arr">→</span><span class="hm-cue"><kbd data-t="Charge">K</kbd> ${branch[1]}</span><span class="hm-or">or <kbd data-t="Light">J</kbd> continue</span>`;
         } else {
-          movesEl.innerHTML = `<span class="hm-idle"><kbd>J</kbd> Light Chain <b>·</b> <kbd>K</kbd> ${aimer ? 'Hold Aim / Charge' : 'Charge Finisher'} <b>·</b> <kbd>L</kbd> Dodge <b>·</b> <span class="${full ? 'hm-mu-ready' : ''}"><kbd>I</kbd> ${full ? 'Musou READY!' : 'Musou'}</span> <b>·</b> <kbd>H</kbd> Help</span>`;
+          movesEl.innerHTML = `<span class="hm-idle"><kbd data-t="Light">J</kbd> Light Chain <b>·</b> <kbd data-t="Charge">K</kbd> ${aimer ? 'Hold Aim / Charge' : 'Charge Finisher'} <b>·</b> <kbd data-t="Dodge">L</kbd> Dodge <b>·</b> <span class="${full ? 'hm-mu-ready' : ''}"><kbd data-t="Musou">I</kbd> ${full ? 'Musou READY!' : 'Musou'}</span><span class="kb"> <b>·</b> <kbd>H</kbd> Help</span></span>`;
         }
       }
 
@@ -491,7 +492,7 @@ export function createHud(root, game, camera) {
       // bar, the intro card, the dialogue and the minimap (it slides left of the map instead of vanishing) — and when it
       // has to leave the ▼▼, a thin leader ties it back to the officer. Overlapping bodies stack: the lowest (nearest)
       // keeps its spot, the next lifts above it, or slides beside it when there is no room above.
-      const rem = H / 72, tags = [];
+      const rem = rems(), tags = [];
       let clash = false;
       const mapL = W * 0.976 - 22.5 * rem, mapB = (dp ? 32 : 26) * rem;   // + the defend bar under the minimap
       const zones = [], bossOn = !!ba && !inMusou;                        // [right edge, bottom] of top-left HUD blocks

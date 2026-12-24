@@ -1,4 +1,4 @@
-// Input → actions from keyboard, mouse and gamepad.
+// Input → actions from keyboard, mouse, gamepad and touch (touch.js).
 // The sim calls sample() exactly once per fixed step; "pressed" edges are latched so a tap
 // between two steps is never lost.
 // Camera look (out.orbit = yaw, out.tilt = pitch, rad per step; + orbit turns the view left, + tilt looks down):
@@ -8,6 +8,7 @@
 //   pad     right stick yaw + pitch, cubic response, rate eased over ≈4 steps (no twitch off the deadzone)
 //   R / L1 / L2   'target': recenter behind the hero, or onto the nearest officer (camera.js)
 import { on } from './events.js';
+import { createTouch, touching } from './touch.js';
 
 const ACTIONS = ['attack', 'charge', 'jump', 'dodge', 'musou', 'target'];
 
@@ -28,7 +29,8 @@ const LOOK = {
 };
 
 export function createInput() {
-  const dev = { held: {}, latch: {}, keys: new Set(), lookX: 0, lookY: 0, pad: {}, keyT: 0, padYaw: 0, padPitch: 0 };
+  const dev = { held: {}, latch: {}, keys: new Set(), lookX: 0, lookY: 0, pad: {}, keyT: 0, padYaw: 0, padPitch: 0, moveX: 0, moveY: 0 };
+  createTouch(dev);
   const out = { mx: 0, my: 0, orbit: 0, tilt: 0, pressed: {}, held: {} };
   const canvas = document.getElementById('c'), menu = document.getElementById('menu');
   // noLock: a click's lock request was refused (sandboxed frame, lock cooldown): clicks attack until the next battle /
@@ -37,7 +39,7 @@ export function createInput() {
   const locked = () => document.pointerLockElement === canvas;
   const live = () => battle && menu && menu.hidden;                 // battle running, pause menu closed
   // requestPointerLock returns a promise in current browsers (rejects without a user gesture, e.g. the ?go= shortcut)
-  const lock = (click = false) => { clickLock = click; if (live() && !locked() && !noLock) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { noLock = true; } } };
+  const lock = (click = false) => { clickLock = click; if (live() && !locked() && !noLock && !touching()) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { noLock = true; } } };
 
   on('flow', (e) => {
     battle = e.state === 'battle';
@@ -73,12 +75,13 @@ export function createInput() {
   addEventListener('blur', () => { dev.keys.clear(); for (const a of ACTIONS) dev.held[a] = false; });
   addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('pointerdown', (e) => {
-    if (e.target.closest && e.target.closest('button,a,input')) return;
+    if (e.pointerType === 'touch' || (e.target.closest && e.target.closest('button,a,input'))) return;   // a finger: touch.js
     if (live() && !locked() && !noLock) { lock(true); return; }   // this click only takes the mouse
     const a = e.button === 0 ? 'attack' : e.button === 2 ? 'charge' : null;
     if (a) { dev.held[a] = true; dev.latch[a] = true; }
   });
   addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'touch') return;
     const a = e.button === 0 ? 'attack' : e.button === 2 ? 'charge' : null;
     if (a) dev.held[a] = false;
   });
@@ -99,6 +102,7 @@ export function createInput() {
     let mx = 0, my = 0, orbit = 0, tilt = 0;
     const pad = pollPad();
     for (const k of dev.keys) { const m = MOVEKEYS[k]; if (m) { mx += m[0]; my += m[1]; } }
+    mx += dev.moveX; my += dev.moveY;                                // the thumb's stick
     let wantYaw = 0, wantPitch = 0;
     if (pad) {
       const dz = (v) => (Math.abs(v) < LOOK.padDead ? 0 : v);

@@ -7,8 +7,9 @@
 // column right of the logo/menu band at any window shape (16:9, ultrawide, 4:3).
 // Render-only: view(scene, camera, focus, dt) runs after the gameplay camera rig while this screen is up (main.js header).
 // 2D: ink scrim band on the left carrying the logo (三國 seal + gold-leaf 無雙 + VOXEL MUSOU) and the menu, brush name
-// tags projected beside each officer's head (hidden at ≤ 4:3), key/pad prompts along the bottom. First boot shows a
-// "press any key" card (also unlocks audio); returns go straight to the menu.
+// tags projected beside each officer's head (hidden at ≤ 4:3), key/pad prompts along the bottom. The menu is up
+// at once; the first press also unlocks audio.
+// 出陣 → the furthest open chapter with its first officer, no lists and no scroll on the way (quick).
 // Menu: 劇情模式 → the chapter panel in place of the menu (the four chapters in campaign order, story/chapters.js: a
 // locked one shows 鎖, a cleared one its best rank; beside them a card: number, title + seal, era, the prologue's
 // opening lines or the unlock rule, the chapter's officers each with his own best rank). 演武試煉 → the same panel as the
@@ -28,6 +29,7 @@ import { sampleClip, POSE_SIZE, CH } from '../hero/rig.js';
 import { heroLook } from '../hero/model.js';
 import { createNav, sfx, inkWipe, wiping, afterWipe, stamp, clearStamp, replay } from './menu.js';
 import { ground } from '../world/map.js';
+import { rems } from './rem.js';
 import { dotTex, scatter, stagePoint, standOfficer, poseOfficer } from './stage.js';
 import { DIFFS, unlocked, difficulty, setDifficulty } from '../core/difficulty.js';
 import { best, records, locked, UNLOCKS, tutorialDone } from '../core/progress.js';
@@ -39,6 +41,7 @@ export const SWASH = `<svg class="swash" viewBox="0 0 400 26" preserveAspectRati
   S352 11 397 5L395 9C368 15 330 17 280 18C226 19 170 17 128 19C84 21 38 22 3 15ZM300 20C330 19 360 17 384 14L382 16C356 20 326 22 300 20Z"/></svg>`;
 
 const ITEMS = [
+  { go: 'now', zh: '出陣', en: 'Fight now' },   // straight into the furthest open chapter (quick), no lists on the way
   { go: 'story', zh: '劇情模式', en: 'Story · the Shu campaign' },
   { go: 'tutorial', zh: '演武入門', en: 'Training · Learn combos, moves & Musou' },
   { go: 'trial', zh: '演武試煉', en: 'Trials · free battle' },
@@ -52,17 +55,17 @@ const LISTS = { story: CHAPTERS, trial: [...TRIALS, FREE], free: CHAPTERS };   /
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const rk = (r) => (r ? `<i class="t-rk r${r}">${r}</i>` : '');                    // a rank as a ringed brush letter
 export const CONTROLS = [   // also the pause menu's table (main.js)
-  ['移動', 'Move', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows', 'left stick'],
-  ['輕擊', 'Light Attack', '<kbd>J</kbd> / left click — fast light combo chain (tap up to 6×)', '<kbd>X</kbd> □'],
-  ['蓄力', 'Charge Finisher', '<kbd>K</kbd> / right click — heavy finisher (press mid-combo after 1–5 J hits for C2–C6)', '<kbd>Y</kbd> △'],
-  ['跳躍', 'Jump', '<kbd>Space</kbd>', '<kbd>A</kbd> ×'],
-  ['閃避', 'Dodge', '<kbd>L</kbd> / <kbd>Shift</kbd> — roll with brief invulnerability', '<kbd>R1</kbd> <kbd>R2</kbd>'],
-  ['無雙', 'Musou', '<kbd>I</kbd> — unleash storm when a gold bar is full', '<kbd>B</kbd> ○'],
-  ['視角', 'Camera', 'mouse (click the field to lock it) / <kbd>Q</kbd><kbd>E</kbd>', 'right stick'],
+  ['移動', 'Move', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows', 'left stick', 'hold the left side'],
+  ['輕擊', 'Light Attack', '<kbd>J</kbd> / left click — fast light combo chain (tap up to 6×)', '<kbd>X</kbd> □', '<kbd>Light</kbd>, or tap the right side'],
+  ['蓄力', 'Charge Finisher', '<kbd>K</kbd> / right click — heavy finisher (press mid-combo after 1–5 J hits for C2–C6)', '<kbd>Y</kbd> △', '<kbd>Charge</kbd> after 1–5 light hits'],
+  ['跳躍', 'Jump', '<kbd>Space</kbd>', '<kbd>A</kbd> ×', '<kbd>Jump</kbd>'],
+  ['閃避', 'Dodge', '<kbd>L</kbd> / <kbd>Shift</kbd> — roll with brief invulnerability', '<kbd>R1</kbd> <kbd>R2</kbd>', '<kbd>Dodge</kbd>'],
+  ['無雙', 'Musou', '<kbd>I</kbd> — unleash storm when a gold bar is full', '<kbd>B</kbd> ○', '<kbd>Musou</kbd> when it lights up'],
+  ['視角', 'Camera', 'mouse (click the field to lock it) / <kbd>Q</kbd><kbd>E</kbd>', 'right stick', 'drag the right side'],
   ['鎖定', 'Recenter', '<kbd>R</kbd> — behind you, or onto the nearest officer', '<kbd>L1</kbd> <kbd>L2</kbd>'],
-  ['瞄準', 'Aim (黃忠)', 'hold <kbd>K</kbd> / right click (standing or running) — mouse or stick aims, release to loose', 'hold <kbd>Y</kbd> △'],
+  ['瞄準', 'Aim (黃忠)', 'hold <kbd>K</kbd> / right click (standing or running) — mouse or stick aims, release to loose', 'hold <kbd>Y</kbd> △', 'hold <kbd>Charge</kbd>, drag to aim'],
   ['靜音', 'Mute Audio', '<kbd>M</kbd> — toggle music, SFX & voice acting', ''],
-  ['暫停', 'Pause', '<kbd>Esc</kbd> (also frees the mouse)', ''],
+  ['暫停', 'Pause', '<kbd>Esc</kbd> (also frees the mouse)', '', 'the button at the top'],
 ];
 
 // ---- key-art stage. Frame: origin at the HOME map's def.stage.title point (定軍山: up its pass road, north of the idle
@@ -107,8 +110,7 @@ export function createTitle(el, flow) {
     <div class="t-band">
       <div class="t-logo"><i class="t-seal">三國</i><h1 data-t="無雙"><span>無雙</span></h1>
         <p class="t-en"><span>VOXEL MUSOU</span></p></div>
-      <div class="t-press"><b>按任意鍵開始</b><small><kbd>Enter</kbd> Press any key</small></div>
-      <nav class="t-menu t-main">${ITEMS.map((it, i) => `<button data-i="${i}" data-go="${it.go}" style="--i:${i}"><b>${it.zh}${it.go === 'tutorial' ? '<i class="t-badge">START HERE</i>' : ''}</b><small>${it.en}</small>${SWASH}</button>`).join('')}</nav>
+      <nav class="t-menu t-main">${ITEMS.map((it, i) => `<button data-i="${i}" data-go="${it.go}" style="--i:${i}"><b>${it.zh}${it.go === 'now' ? '<i class="t-badge">START HERE</i>' : ''}</b><small>${it.en}</small>${SWASH}</button>`).join('')}</nav>
       <div class="t-cpanel"><nav class="t-menu t-chs"></nav>
         <div class="t-ccard"><h3></h3><p class="t-cname"><b></b><i></i></p><p class="t-cera"></p><p class="t-cline"><b></b><small></small></p>
           <p class="t-cfoot"></p></div></div>
@@ -117,13 +119,14 @@ export function createTitle(el, flow) {
           <ul class="s-stats t-dbars">${[['敵勢', 'Pressure'], ['敵將', 'Officers'], ['傷害', 'Damage']].map(([zh, en]) => `<li><b>${zh}</b><small>${en}</small><span>${'<i></i>'.repeat(5)}</span></li>`).join('')}</ul></div></div>
     </div>
     <section class="t-ctl"><h2>操作說明<small>Controls</small></h2>
-      <table>${CONTROLS.map(([zh, en, kb, pad]) => `<tr><th>${zh}<small>${en}</small></th><td>${kb}</td><td class="pad">${pad}</td></tr>`).join('')}</table>
+      <table>${CONTROLS.map(([zh, en, kb, pad, tp = '']) => `<tr class="${tp ? '' : 'kb'}"><th>${zh}<small>${en}</small></th><td class="kb">${kb}</td><td class="pad kb">${pad}</td><td class="tp">${tp}</td></tr>`).join('')}</table>
       <p>Tap attack for the combo, press charge mid-combo for a finisher. Fill the gold gauge and unleash 無雙.</p></section>
     <section class="t-rec"></section>
+    <button type="button" class="ui-back" tabindex="-1">返回<small>Back</small></button>
     <footer class="ui-foot"></footer>`;
   const $ = (s) => el.querySelector(s), btns = [...el.querySelectorAll('.t-main button')], dbtns = [...el.querySelectorAll('.t-dif button')];
   const tags = [...el.querySelectorAll('.t-tag')];
-  let cur = 0, pre = true, panel = null, busy = false, dcur = 1, dmode = null;   // panel: 'ctl' | 'rec' overlay; dmode: the mode picked, while the difficulty panel is up
+  let cur = 0, panel = null, busy = false, dcur = 1, dmode = null;   // panel: 'ctl' | 'rec' overlay; dmode: the mode picked, while the difficulty panel is up
   let cmode = null, ccur = 0, cpick = 0, cbtns = [], list = CHAPTERS;   // cmode: 'story' | 'trial' | 'free' while the chapter / trial / battlefield panel (its list) is up
 
   const focus = (i, quiet) => {
@@ -134,6 +137,7 @@ export function createTitle(el, flow) {
   };
   const foot = () => {
     const what = dmode ? '難度' : cmode === 'story' ? '章節' : cmode === 'trial' ? '試煉' : cmode ? '戰場' : '';
+    $('.ui-back').classList.toggle('on', !!(panel || what));
     $('.ui-foot').innerHTML = panel ? `<span><kbd>Esc</kbd><kbd class="pad">B</kbd>返回<small>Back</small></span>`
       : `<span><kbd>↑</kbd><kbd>↓</kbd>選擇${what}<small>Select</small></span><span><kbd>Enter</kbd><kbd class="pad">A</kbd>決定<small>Confirm</small></span>`
         + (what ? `<span><kbd>Esc</kbd><kbd class="pad">B</kbd>返回<small>Back</small></span>` : '');
@@ -226,11 +230,16 @@ export function createTitle(el, flow) {
     dbtns[dcur].classList.remove('on'); dfocus(DIFFS.indexOf(difficulty()), true);
     measure();                                          // the band widened: the key art glides right (the tiers slide in: CSS)
   };
-  const wake = () => { pre = false; el.classList.remove('pre'); sfx('ok'); };
+  /** What 出陣 starts: the furthest open chapter, with Guan Yu where he is on its roster, else its first open officer. */
+  const quick = () => {
+    let i = 0;
+    while (i < CHAPTERS.length - 1 && chapterOpen(i + 1)) i++;
+    const { CH } = CHAPTERS[i], who = CH.heroes.filter((id) => CHARS[id] && !locked(id));
+    return { CH, char: who.includes('guanyu') ? 'guanyu' : who[0] };
+  };
   const ok = () => {
     if (busy) return;
     if (wiping()) return afterWipe(ok);
-    if (pre) return wake();
     if (panel) return back();
     if (dmode) {
       const d = DIFFS[dcur], mode = dmode, { CH } = list[cpick];
@@ -246,6 +255,12 @@ export function createTitle(el, flow) {
       cpick = ccur; return setDif(cmode);
     }
     const it = ITEMS[cur];
+    if (it.go === 'now') {
+      const { CH, char } = quick();
+      busy = true;
+      stamp(btns[cur], '戰');
+      return setTimeout(() => inkWipe(() => flow.go('loading', { mode: 'story', ch: CH.id, map: CH.map, char, retry: true })), 340);   // retry: no scroll
+    }
     if (it.go === 'tutorial') {
       busy = true;
       stamp(btns[cur], '演');
@@ -257,24 +272,20 @@ export function createTitle(el, flow) {
   const back = () => {
     if (busy) return;
     if (wiping()) return afterWipe(back);
-    if (pre) return wake();
     if (panel) { sfx('back'); setPanel(null); }
     else if (dmode) { sfx('back'); setDif(null); measure(); }
     else if (cmode) { sfx('back'); setCh(cmode === 'free' ? 'trial' : null, FREE.CH.id); }   // battlefields: back to the trial list
   };
-  // "press any key": any key wakes the menu and is swallowed (capture, before the menu driver would act on it too)
-  let active = false;
-  addEventListener('keydown', (e) => { if (active && pre && !e.metaKey && !e.ctrlKey && e.code !== 'KeyM') { e.stopImmediatePropagation(); e.preventDefault(); wake(); } }, true);
   const pick = (d) => (dmode ? dfocus(dcur + d) : cmode ? cfocus(ccur + d) : focus(cur + d));
-  const nav = createNav({ move: (d) => { if (pre) wake(); else if (!panel && !busy) pick(d); }, ok, back });
+  const nav = createNav({ move: (d) => { if (!panel && !busy) pick(d); }, ok, back });
   const point = (b, quiet) => (b.dataset.d ? dfocus(+b.dataset.d, quiet) : b.dataset.c ? cfocus(+b.dataset.c, quiet) : focus(+b.dataset.i, quiet));
 
   el.addEventListener('pointerover', (e) => {
     const b = e.target.closest('.t-menu button');
-    if (b && !pre && !panel && !busy) point(b);
+    if (b && !panel && !busy) point(b);
   });
   el.addEventListener('click', (e) => {
-    if (pre) return wake();
+    if (e.target.closest('.ui-back')) return back();
     const b = e.target.closest('.t-menu button');
     if (b) { if (panel) back(); else { point(b, true); ok(); } }
     else if (panel && !e.target.closest('.t-ctl, .t-rec')) back();
@@ -293,8 +304,8 @@ export function createTitle(el, flow) {
   // menuR: right edge of the menu text (the name tag left of the spear stays clear of it); tagW: the tags' widths
   let menuR = 0; const tagW = [0, 0];
   const measure = () => {
-    const r = $('.t-band').getBoundingClientRect(); if (r.width) fitL = Math.min(0.6, (r.right + innerHeight / 72 * 3) / innerWidth);
-    menuR = Math.max(...[...el.querySelectorAll('.t-menu b, .t-menu small, .t-dcard, .t-ccard')].map((e) => e.getBoundingClientRect().right)) + innerHeight / 72 * 1.2;
+    const r = $('.t-band').getBoundingClientRect(); if (r.width) fitL = Math.min(0.6, (r.right + rems() * 3) / innerWidth);
+    menuR = Math.max(...[...el.querySelectorAll('.t-menu b, .t-menu small, .t-dcard, .t-ccard')].map((e) => e.getBoundingClientRect().right)) + rems() * 1.2;
     tags.forEach((e, i) => { tagW[i] = e.offsetWidth; });
   };
   addEventListener('resize', measure); document.fonts?.ready.then(measure);
@@ -466,7 +477,7 @@ export function createTitle(el, flow) {
     focus.set(O.x + S.cast[0].x, O.y + 1.2, O.z + S.cast[0].z);
     // name tags in the air beside each silhouette: tag = [x, y] rem from the projected head (tag[2] 'L': from the pair's
     // leftmost point, the spear, at head height) to the tag's bottom centre; clear of the menu text and the frame edges
-    const w = innerWidth, h = innerHeight, rem = h / 72;
+    const w = innerWidth, h = innerHeight, rem = rems();
     for (let i = 0; i < tags.length; i++) {
       const c = S.cast[i];
       cast[i].rig.joints.head.getWorldPosition(V);
@@ -483,15 +494,16 @@ export function createTitle(el, flow) {
     enter(c = {}) {
       busy = false; clearStamp(el); dmode = null; el.classList.remove('dif'); setPanel(null);
       setCh(c.ch ? c.mode || 'story' : null, c.ch);                        // after a win: straight to the next chapter / the trial
-      el.classList.toggle('pre', pre);
       const badge = el.querySelector('.t-badge');
-      if (badge) badge.hidden = tutorialDone();
+      if (badge) badge.hidden = tutorialDone() || Object.keys(records()).length > 0;
+      const q = quick();
+      btns[0].querySelector('small').textContent = `Fight now · ${CHARS[q.char].name.en}, ${q.CH.title.en}`;
       focus(cur, true); btns[cur].classList.add('on');
       replay(el, 'in');                                                     // logo ink-in
       enterT = t; measure();
       for (const m of cast) m.fresh = true;
-      nav.start(); active = true;
+      nav.start();
     },
-    exit() { nav.stop(); busy = false; active = false; if (group) group.visible = false; },
+    exit() { nav.stop(); busy = false; if (group) group.visible = false; },
   };
 }
