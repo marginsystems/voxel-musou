@@ -61,6 +61,8 @@ export function createSelect(el, flow) {
       <span><kbd>Enter</kbd><kbd class="pad">A</kbd>出陣<small>Deploy</small></span><span><kbd>Esc</kbd><kbd class="pad">B</kbd>返回<small>Back</small></span>
       <span><kbd>Drag</kbd>旋轉<small>Turn</small></span></footer>`;
   const $ = (s) => el.querySelector(s), cards = {};
+  // upright, the record line sits on top of the info block, which is as tall as this officer needs
+  new ResizeObserver(() => el.style.setProperty('--info', `${$('.s-info').offsetHeight}px`)).observe($('.s-info'));
   for (const b of el.querySelectorAll('.s-card')) { cards[b.dataset.id] = b; paintPortrait(b.querySelector('canvas'), CHARS[b.dataset.id]); }
   let ctx = {}, ids = ALL, cur = ALL[0], busy = false, spinT = 0, sayT = 0;   // ids: this visit's roster; cur: the focused id
 

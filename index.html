@@ -1242,7 +1242,7 @@
     .s-info { left: 0; right: 0; top: auto; bottom: 70px; width: auto; max-height: none; padding: 44px 14px 10px; background: linear-gradient(transparent, rgba(9,6,4,.82) 34%); }
     .s-name h1 { font-size: 46px; }
     .s-musou { margin-top: 14px; }
-    .s-rec { left: 12px; right: auto; top: 310px; max-width: none; }
+    .s-rec { left: 12px; right: auto; top: auto; bottom: calc(30px + var(--info, 290px)); max-width: calc(100% - 24px); }
     .s-act { left: 12px; right: 12px; flex-direction: row; align-items: stretch; gap: 10px; }
     #select .s-go { flex: 1; text-align: center; }
     /* loading: the officer above, his words and the bar below in one column */
@@ -1269,6 +1269,13 @@
     #result .rs-rank b { width: 9rem; height: 9rem; font-size: 7rem; transform: rotate(-8deg); }
     #menu { padding: 12rem 0 0 5rem; justify-content: flex-start; }
     #menu table { left: 3rem; right: 3rem; top: auto; bottom: 3rem; transform: none; }
+  }
+  /* a short upright phone: the officers and his numbers need the height, so the lines between them go */
+  @media (max-aspect-ratio: 1/1) and (max-height: 620px) {
+    .s-rec:not(.lock), .s-wpn { display: none; }
+    .s-info { padding-top: 24px; }
+    .s-epi, .s-musou { margin-top: 8px; }
+    .s-rec { bottom: calc(50px + var(--info, 240px)); }
   }
   /* a phone on its side: the chapter and difficulty cards use the free half beside the logo */
   @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
