@@ -12,6 +12,7 @@ import { replay } from './menu.js';
 import { difficulty } from '../core/difficulty.js';
 import { chapter } from '../story/chapters.js';
 import { preloadVoices } from '../audio/voices.js';
+import { touching } from '../core/touch.js';
 
 /** [zh, en] band label for a flow ctx: the chapter (story), the trial, or the battlefield (free: the chapter ctx.ch's
  *  field). */
@@ -31,6 +32,16 @@ const TIPS = [
   ['長按 K 拉弓瞄準（站立或奔跑皆可），放開即射；滿弓可貫穿數人。',
     'Hold K / right click to draw and aim (standing or running); a full draw pierces a line.', 'huangzhong'],
   ['爆頭：瞄準敵將頭部，傷害倍增。', 'Aim for an officer\'s head: a headshot hits far harder.', 'huangzhong'],
+];
+
+// the same on a phone: the names on the buttons (core/touch.js)
+const TOUCH_TIPS = [
+  ['連按「輕」打出完整連擊，連擊中按「蓄」接蓄力技。', 'Tap Light for the full combo; tap Charge mid-combo for a charge attack.'],
+  ['無雙槽滿時按「無雙」，發動無雙亂舞。', 'When the gold gauge is full, tap Musou to unleash it.'],
+  ['按「閃」閃避，翻滾瞬間刀槍不入。', 'Dodge slips through a blow: nothing hits you in the roll.'],
+  ['在畫面右側滑動手指，轉動視角。', 'Drag a finger on the right side to turn the camera.'],
+  ['長按「蓄」拉弓瞄準，放開即射；滿弓可貫穿數人。', 'Hold Charge to draw and aim, let go to shoot; a full draw pierces a line.', 'huangzhong'],
+  TIPS[6],
 ];
 
 export function createLoading(el) {
@@ -60,8 +71,8 @@ export function createLoading(el) {
       $('.l-name h1').textContent = ch.name.zh; $('.l-seal').textContent = ch.seal;
       $('.l-en').textContent = `${ch.name.en} · ${ch.title.en}`;
       $('.l-line b').textContent = ch.lines.intro.zh; $('.l-line small').textContent = ch.lines.intro.en;
-      const tips = TIPS.filter((t) => !t[2] || t[2] === ch.id);
-      const t = c.mode === 'tutorial' ? TIPS[0] : tips[Math.floor(Math.random() * tips.length)];   // UI only, not the sim
+      const all = touching() ? TOUCH_TIPS : TIPS, tips = all.filter((t) => !t[2] || t[2] === ch.id);
+      const t = c.mode === 'tutorial' ? all[0] : tips[Math.floor(Math.random() * tips.length)];   // UI only, not the sim
       $('.l-tip b').textContent = t[0]; $('.l-tip small').textContent = t[1];
       state('出陣準備', 'Marshalling the army');           // first stage label; deploy() then climbs 點將 → 佈陣 → 整軍備戰
       this.progress(0.06);
