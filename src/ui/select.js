@@ -61,8 +61,10 @@ export function createSelect(el, flow) {
       <span><kbd>Enter</kbd><kbd class="pad">A</kbd>出陣<small>Deploy</small></span><span><kbd>Esc</kbd><kbd class="pad">B</kbd>返回<small>Back</small></span>
       <span><kbd>Drag</kbd>旋轉<small>Turn</small></span></footer>`;
   const $ = (s) => el.querySelector(s), cards = {};
-  // upright, the record line sits on top of the info block, which is as tall as this officer needs
-  new ResizeObserver(() => el.style.setProperty('--info', `${$('.s-info').offsetHeight}px`)).observe($('.s-info'));
+  // upright, the record line takes the free cell after the last officer; else it stands above the info block
+  const upright = matchMedia('(max-aspect-ratio: 1/1)'), rec = $('.s-rec');
+  const seat = () => (upright.matches ? $('.s-roster').append(rec) : $('.s-act').before(rec));
+  seat(); upright.addEventListener('change', seat);
   for (const b of el.querySelectorAll('.s-card')) { cards[b.dataset.id] = b; paintPortrait(b.querySelector('canvas'), CHARS[b.dataset.id]); }
   let ctx = {}, ids = ALL, cur = ALL[0], busy = false, spinT = 0, sayT = 0;   // ids: this visit's roster; cur: the focused id
 
@@ -211,6 +213,7 @@ export function createSelect(el, flow) {
       const want = (c.mode !== 'free' && chapter(c.ch).CH.heroes) || ALL;
       ids = ALL.filter((id) => want.includes(id));
       if (!ids.length) ids = ALL;                           // a chapter none of whose heroes exist yet (phase A): anyone
+      el.classList.toggle('many', ids.length > 4);
       for (const id in cards) {                             // 鎖 on a locked officer, else his best rank here on this tier
         const lk = !!locked(id), r = (!lk && c.mode !== 'free' && best(c.ch, id, d.id)?.rank) || '', chip = cards[id].querySelector('.t-rk');
         cards[id].hidden = !ids.includes(id); cards[id].classList.toggle('lock', lk);

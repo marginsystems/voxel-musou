@@ -1236,13 +1236,18 @@
     .s-head > small { font-size: 13px; letter-spacing: .04em; }
     .s-mode { position: absolute; left: -34px; top: 60px; margin: 0; padding: 6px 22px 6px 10px; font-size: 13px; white-space: nowrap; }
     .s-mode small { font-size: 12px; letter-spacing: 0; }
-    .s-roster { left: 12px; right: 12px; top: 108px; width: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .s-roster { left: 12px; right: 12px; top: 108px; width: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; z-index: 1; }
     .s-fac, .s-bio, .s-line, #select .s-card::before { display: none; }
     #select .s-card, #select .s-card.on, #select .s-card:hover:not(.on) { transform: none; }
     .s-info { left: 0; right: 0; top: auto; bottom: 70px; width: auto; max-height: none; padding: 44px 14px 10px; background: linear-gradient(transparent, rgba(9,6,4,.82) 34%); }
     .s-name h1 { font-size: 46px; }
     .s-musou { margin-top: 14px; }
-    .s-rec { left: 12px; right: auto; top: auto; bottom: calc(30px + var(--info, 290px)); max-width: calc(100% - 24px); }
+    /* his record sits in the free cell after the last officer (select.js moves it into the roster) */
+    .s-rec { position: static; max-width: none; padding: 4px 8px 4px 10px; gap: 3px 6px; align-content: center; }
+    .s-rec b { font-size: 13px; letter-spacing: 0; white-space: nowrap; }
+    .s-rec small { grid-column: 1 / -1; letter-spacing: 0; line-height: 1.15; }
+    .s-rec span { justify-self: start; }
+    .s-rec:not(.lock) span, .s-rec.lock b { display: none; }
     .s-act { left: 12px; right: 12px; flex-direction: row; align-items: stretch; gap: 10px; }
     #select .s-go { flex: 1; text-align: center; }
     /* loading: the officer above, his words and the bar below in one column */
@@ -1270,12 +1275,28 @@
     #menu { padding: 12rem 0 0 5rem; justify-content: flex-start; }
     #menu table { left: 3rem; right: 3rem; top: auto; bottom: 3rem; transform: none; }
   }
-  /* a short upright phone: the officers and his numbers need the height, so the lines between them go */
+  /* a shorter upright phone: the whole roster goes four to a row, face over name */
+  @media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+    .many .s-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #select.many .s-card { grid-template-columns: 1fr; justify-items: center; padding: 4px 2px; }
+    .many .s-card canvas { grid-row: auto; width: 32px; height: 32px; }
+    .many .s-card small { padding-top: 3px; letter-spacing: 0; }
+    .many .s-card > :is(b, i) { display: none; }
+    .many .s-card .t-rk { right: 4px; top: 4px; translate: none; }
+    .many .s-rec:not([hidden]) { grid-column: 1 / -1; display: flex; }
+  }
   @media (max-aspect-ratio: 1/1) and (max-height: 620px) {
-    .s-rec:not(.lock), .s-wpn { display: none; }
+    .s-wpn { display: none; }
     .s-info { padding-top: 24px; }
     .s-epi, .s-musou { margin-top: 8px; }
-    .s-rec { bottom: calc(50px + var(--info, 240px)); }
+    .many .s-rec:not(.lock) { display: none; }
+    .many .s-card canvas { width: 26px; height: 26px; }
+    .many .s-name h1 { font-size: 34px; }
+    .many .s-name div { display: none; }
+    .many:has(.s-rec.lock) .s-epi { display: none; }
+  }
+  @media (max-aspect-ratio: 1/1) and (max-height: 540px) {
+    .s-epi, #select:has(.s-rec.lock) .s-musou { display: none; }
   }
   /* a phone on its side: the chapter and difficulty cards use the free half beside the logo */
   @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
